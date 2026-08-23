@@ -897,7 +897,7 @@ function SftpSideBar() {
       useStore.getState().openHostOuter(String(tab.hostId));
       if (st.activeTabId !== tab.id) st.setActiveTab(tab.id);
     } else {
-      st.pushToast({ hostName: '文件', kind: 'warning', text: '没有已连接的终端，无法执行 cd（请先打开终端）' });
+      st.pushToast({ hostName: '文件', kind: 'warning', title: '文件', text: '没有已连接的终端，无法执行 cd（请先打开终端）' });
     }
     setCtx(null);
   };
@@ -1095,7 +1095,7 @@ function SftpSideBar() {
             onClick={() => {
               const p = joinPath(ctx.parentPath, ctx.item.name);
               void navigator.clipboard.writeText(p);
-              pushToast({ hostName: '文件', kind: 'success', text: `已复制路径：${p}` });
+              pushToast({ hostName: '文件', kind: 'success', title: '文件', text: `已复制路径：${p}` });
               setCtx(null);
             }}
           >
@@ -1394,9 +1394,9 @@ export default function SideBar({ view }: { view: View }) {  const sidebarWidth 
     try {
       await api(`/api/hosts/${h.id}/clone`, { method: 'POST' });
       await loadHosts();
-      pushToast({ hostName: h.name, kind: 'success', text: '主机已克隆' });
+      pushToast({ hostName: h.name, kind: 'success', title: '主机', text: '主机已克隆' });
     } catch (err) {
-      pushToast({ hostName: h.name, kind: 'error', text: `克隆失败：${(err as Error).message}` });
+      pushToast({ hostName: h.name, kind: 'error', title: '主机', text: `克隆失败：${(err as Error).message}` });
     }
     setCtxMenu(null);
   };

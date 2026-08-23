@@ -90,6 +90,8 @@ export interface Toast {
   id: number;
   hostName: string;
   kind: 'success' | 'warning' | 'error';
+  /** 事件标题（命令完成/连接状态/指标告警…），缺省「命令完成」 */
+  title?: string;
   text: string;
 }
 

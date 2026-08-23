@@ -281,6 +281,7 @@ function MetricsBar() {
             st.pushToast({
               hostName: tab.hostName,
               kind: 'warning',
+              title: '指标告警',
               text: `${key.toUpperCase()} 超过阈值 ${limit}%（当前 ${val.toFixed(0)}%）`,
             });
           } else if (val < limit - 5 && alertedRef.current[flag]) {
@@ -400,7 +401,7 @@ function StatusBar() {
     const st = useStore.getState();
     const tab = st.tabs.find((t) => t.id === st.activeTabId);
     if (!tab?.streamId) {
-      pushToast({ hostName: '快捷命令', kind: 'warning', text: '没有可执行命令的激活终端' });
+      pushToast({ hostName: '快捷命令', kind: 'warning', title: '快捷命令', text: '没有可执行命令的激活终端' });
       return;
     }
     ws.send({ type: 'terminal:input', streamId: tab.streamId, data: `${cmd}\r` });
@@ -618,7 +619,7 @@ function ToastStack() {
           className={`pointer-events-auto rounded-sm border bg-[#252526]/95 px-4 py-2.5 text-left text-sm shadow-xl backdrop-blur ${styles[t.kind]}`}
         >
           <div className="font-medium">
-            {icons[t.kind]} 🤖 {t.hostName} · 命令完成
+            {icons[t.kind]} {t.hostName} · {t.title ?? '命令完成'}
           </div>
           <div className="mt-0.5 text-xs text-[#858585]">{t.text}</div>
         </button>

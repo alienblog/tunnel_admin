@@ -533,7 +533,7 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
           window.clearTimeout(exitTimerRef.current);
           shouldReconnectRef.current = true;
           setTabStatus(tab.id, { status: 'closed' });
-          pushToast({ hostName: tab.hostName, kind: 'warning', text: 'SSH 连接断开，正在自动重连…' });
+          pushToast({ hostName: tab.hostName, kind: 'warning', title: '连接状态', text: 'SSH 连接断开，正在自动重连…' });
           scheduleReconnect();
           return;
         }
@@ -544,7 +544,7 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
           if (shouldReconnectRef.current) return;
           setTabStatus(tab.id, { status: 'closed' });
           setConnBadge({ kind: 'closed', text: '会话已关闭' });
-          pushToast({ hostName: tab.hostName, kind: 'warning', text: '终端会话已关闭' });
+          pushToast({ hostName: tab.hostName, kind: 'warning', title: '连接状态', text: '终端会话已关闭' });
         }, 300);
       }
     });
@@ -583,7 +583,7 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
       if (!shouldReconnectRef.current && !isAgent && tab.hostId >= 0) {
         // 连接失败（主机不可达/正在重启）：进入自动重连
         shouldReconnectRef.current = true;
-        pushToast({ hostName: tab.hostName, kind: 'warning', text: '连接失败，正在自动重连…' });
+        pushToast({ hostName: tab.hostName, kind: 'warning', title: '连接状态', text: '连接失败，正在自动重连…' });
       }
       scheduleReconnect();
     });
@@ -800,7 +800,7 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
               // 剪贴板写入失败（document 未聚焦/权限）静默：选中文本保留，用户可手动 Ctrl+C
             });
             term.clearSelection();
-            pushToast({ hostName: tab.hostName, kind: 'success', text: `已复制选中文本（${sel.length} 字符）` });
+            pushToast({ hostName: tab.hostName, kind: 'success', title: '终端', text: `已复制选中文本（${sel.length} 字符）` });
             return;
           }
           void navigator.clipboard

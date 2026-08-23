@@ -237,6 +237,17 @@ async function run(args) {
         await shot('tab');
         break;
       }
+      case 'toast-copy': {
+        await openTerminal();
+        await page.locator('.xterm:visible').first().click();
+        const line = page.locator('.xterm-rows > div', { hasText: /Last login/ }).first();
+        await line.click({ clickCount: 3, force: true });
+        await page.waitForTimeout(200);
+        await line.click({ button: 'right', force: true });
+        await page.waitForTimeout(700);
+        await shot('toast-copy');
+        break;
+      }
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);

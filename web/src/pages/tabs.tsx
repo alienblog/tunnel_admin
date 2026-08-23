@@ -72,7 +72,7 @@ export function EditorTab({ tab }: { tab: Extract<OuterTab, { kind: 'editor' }> 
       setEditorDirty(tab.id, false);
       const parent = tab.path.slice(0, tab.path.lastIndexOf('/')) || '/';
       useStore.getState().invalidateSftpPath(tab.hostId, parent);
-      pushToast({ hostName: tab.hostName, kind: 'success', text: `已保存 ${tab.name}` });
+      pushToast({ hostName: tab.hostName, kind: 'success', title: '编辑器', text: `已保存 ${tab.name}` });
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -416,7 +416,7 @@ function McpSettings() {
       const r = await api<{ prompt: string }>(`/api/mcp/prompt?tokenId=${id}`);
       await navigator.clipboard.writeText(r.prompt);
       setPromptPick(false);
-      pushToast({ hostName: 'MCP', kind: 'success', text: '接入提示词已复制（含地址与令牌），可直接粘贴给 agent' });
+      pushToast({ hostName: 'MCP', kind: 'success', title: 'MCP', text: '接入提示词已复制（含地址与令牌），可直接粘贴给 agent' });
     } catch (err) {
       setError(`生成失败：${(err as Error).message}`);
     } finally {
@@ -447,6 +447,7 @@ function McpSettings() {
       pushToast({
         hostName: 'MCP',
         kind: 'success',
+        title: 'MCP',
         text: r.port === null ? 'MCP 已切回主服务端口' : `MCP 端口已切换为 ${r.port}（保存即生效）`,
       });
     } catch (err) {
@@ -895,6 +896,7 @@ function PasswordSettings() {
       pushToast({
         hostName: '设置',
         kind: 'success',
+        title: '密码',
         text: authRequired ? '密码已修改，下次登录请使用新密码' : '密码已设置（免登录模式，重启并去掉 TUNNELADMIN_AUTH=none 后生效）',
       });
     } catch (err) {
