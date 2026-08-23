@@ -9,8 +9,8 @@
 
 - [x] **UX-01** 终端搜索快捷键 Ctrl+F → Ctrl+Shift+F（TerminalView.tsx:372 拦截 \x06 破坏 readline 前进键且冲突浏览器查找；在 attachCustomKeyEventHandler 中处理并 preventDefault，onData 不再拦截 \x06；同步 README）
 - [x] **UX-02** 多行粘贴确认改页内确认条（TerminalView.tsx:493 原生 window.confirm：阻塞、Electron 焦点丢失；改页内确认条 + “不再询问”持久化到 localStorage）
-- [ ] **UX-03** 幽灵补全错位修复（TerminalView.tsx:402-482：Ctrl+A/左移后 ghost 不清除，右键会把 suffix 插到行中间；仅当光标在行尾/补全前缀末尾时显示 ghost，光标移动即清除）
-- [ ] **UX-04** 删除补全下拉浮层死代码（requestCompletion(true) 无调用点，浮层永不可达；清理 force 分支/completion 状态/浮层 JSX/矛盾注释；Tab 保持直发 shell readline 行为不变）
+- [x] **UX-03** 幽灵补全错位修复（TerminalView.tsx:402-482：Ctrl+A/左移后 ghost 不清除，右键会把 suffix 插到行中间；仅当光标在行尾/补全前缀末尾时显示 ghost，光标移动即清除）
+- [x] **UX-04** 删除补全下拉浮层死代码（requestCompletion(true) 无调用点，浮层永不可达；清理 force 分支/completion 状态/浮层 JSX/矛盾注释；Tab 保持直发 shell readline 行为不变）
 - [ ] **UX-05** Toast 增加 title 字段（App.tsx:599 标题写死“命令完成”，但连接断开/阈值告警等场景不符；store Toast 加可选 title，缺省“命令完成”，更新各 pushToast 调用点）
 - [ ] **UX-06** 编辑器 Ctrl+S 改 CodeMirror keymap（tabs.tsx:85-93 window 级监听 + 内容池隐藏 tab 常驻 → 任意位置 Ctrl+S 保存远程文件；FileEditor 加 onSave prop + Mod-s keymap，移除 window 监听）
 - [ ] **UX-07** 编辑器未保存保护（重载按钮 dirty 时确认；关闭 editor tab 确认（外层组 + 右栏两处入口，store 加 confirmCloseOuterTab）；App 级 beforeunload 守卫）

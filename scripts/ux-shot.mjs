@@ -209,6 +209,34 @@ async function run(args) {
         await page.waitForTimeout(600);
         await shot('editor-dirty');
         break;
+      case 'ghost': {
+        await openTerminal();
+        await page.locator('.xterm:visible').first().click();
+        await page.keyboard.type('ls /e', { delay: 30 });
+        await page.waitForTimeout(900);
+        await shot('ghost');
+        break;
+      }
+      case 'ghost-home': {
+        await openTerminal();
+        await page.locator('.xterm:visible').first().click();
+        await page.keyboard.type('ls /e', { delay: 30 });
+        await page.waitForTimeout(900);
+        await page.keyboard.press('Control+a');
+        await page.waitForTimeout(400);
+        await shot('ghost-home');
+        break;
+      }
+      case 'tab': {
+        await openTerminal();
+        await page.locator('.xterm:visible').first().click();
+        await page.keyboard.type('ls /e', { delay: 30 });
+        await page.waitForTimeout(300);
+        await page.keyboard.press('Tab');
+        await page.waitForTimeout(700);
+        await shot('tab');
+        break;
+      }
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);

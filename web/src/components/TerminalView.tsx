@@ -16,15 +16,6 @@ interface CompletionItem {
   type: 'cmd' | 'file' | 'dir' | 'svc';
 }
 
-interface CompletionState {
-  items: CompletionItem[];
-  selected: number;
-  kind: 'cmd' | 'path' | 'svc';
-  prefix: string;
-  x: number;
-  y: number;
-}
-
 /** 候选过滤 + 排序（主流体验）：先按当前词前缀过滤（readline 语义），再 精确匹配最前 → 目录优先 → 较短前缀优先 → 字母序 */
 function sortItems(items: CompletionItem[], prefix: string): CompletionItem[] {
   const p = prefix;
@@ -49,22 +40,22 @@ const SYSTEMCTL_ACTIONS = new Set([
 ]);
 
 /** 从输入缓冲与光标位置推导补全上下文 */
-function getCompletionContext(buf: string, cursor: number): { kind: 'cmd' | 'path' | 'svc'; prefix: string; force: boolean } | null {
+function getCompletionContext(buf: string, cursor: number): { kind: 'cmd' | 'path' | 'svc'; prefix: string } | null {
   const before = buf.slice(0, cursor);
   const firstSpace = before.indexOf(' ');
   if (firstSpace === -1) {
     if (before.trim() === '') return null;
-    return { kind: 'cmd', prefix: before, force: true };
+    return { kind: 'cmd', prefix: before };
   }
   const words = before.split(' ');
   const lastWord = words.pop() ?? '';
   // systemctl <动作> <前缀> → 服务名补全（如 systemctl restart ssh → ssh.service）；
-  // 空前缀（如 systemctl restart <空格>）仅 Tab 强制时返回（自动模式抑制，见 requestCompletion）
+  // 空前缀（如 systemctl restart <空格>）自动模式抑制（见 requestCompletion）
   if (words[0] === 'systemctl' && words[1] !== undefined && SYSTEMCTL_ACTIONS.has(words[1])) {
-    return { kind: 'svc', prefix: lastWord, force: true };
+    return { kind: 'svc', prefix: lastWord };
   }
-  if (lastWord === '') return null; // 空格结尾：不自动弹出（Tab 仍可强制）
-  return { kind: 'path', prefix: lastWord, force: false };
+  if (lastWord === '') return null; // 空格结尾：不自动弹出
+  return { kind: 'path', prefix: lastWord };
 }
 
 /** 简化路径规范化（处理 . / ..，保留 ~ 前缀由服务端展开） */
@@ -95,7 +86,6 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
   const cmdBufRef = useRef('');
   const cursorRef = useRef(0);
   const cwdRef = useRef<string | null>(null);
-  const completionRef = useRef<CompletionState | null>(null);
   const autoTimerRef = useRef<number | undefined>(undefined);
   const completeSeqRef = useRef(0);
 
@@ -104,7 +94,6 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
   const pwdBufRef = useRef('');
   const pwdTimerRef = useRef<number | undefined>(undefined);
 
-  const [completion, setCompletion] = useState<CompletionState | null>(null);
   // 搜索状态
   const searchAddonRef = useRef<SearchAddon | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -156,12 +145,9 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
     };
   };
 
-  const closeCompletion = (): void => {
-    completionRef.current = null;
-    setCompletion(null);
-  };
-
-  /** 幽灵补全（VSCode 式）：最佳匹配灰色显示在光标后，方向键右键应用 */
+  /** 幽灵补全（VSCode 式）：最佳匹配灰色显示在光标后，方向键右键应用。
+   *  仅当光标在行尾（补全前缀末尾）时显示，光标移动（Ctrl+A/← 等）立即清除——
+   *  否则右键应用会把 suffix 插到行中间 */
   const [ghost, setGhost] = useState<{ text: string } | null>(null);
   const ghostRef = useRef<{ text: string } | null>(null);
   const closeGhost = (): void => {
@@ -190,18 +176,16 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
     cursorRef.current = cur + suffix.length;
   };
 
-  const requestCompletion = async (force: boolean): Promise<void> => {
+  const requestCompletion = async (): Promise<void> => {
     const buf = cmdBufRef.current;
     const cur = cursorRef.current;
     const ctx = getCompletionContext(buf, cur);
     if (!ctx) {
-      closeCompletion();
       closeGhost();
       return;
     }
-    // 空前缀（如 systemctl restart <空格>）仅 Tab 强制触发，自动模式抑制（避免输入空格弹全部候选）
-    if (!force && ctx.prefix === '') {
-      closeCompletion();
+    // 空前缀（如 systemctl restart <空格>）自动模式抑制（避免输入空格弹全部候选）
+    if (ctx.prefix === '') {
       closeGhost();
       return;
     }
@@ -230,37 +214,14 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
         return;
       }
     }
-    if (force && items.length === 1 && !completionRef.current) {
-      // Tab 且唯一候选：直接补全（bash 式），不弹列表
+    // 行尾守卫：补全前缀必须结束于光标处（光标在行尾）。
+    // 光标移到行中间（Ctrl+A/← 等）时不显示——否则右键应用会把 suffix 插到行中间
+    if (cur !== buf.length) {
       closeGhost();
-      const item = items[0];
-      let suffix = item.text.slice(ctx.prefix.length);
-      if (ctx.kind === 'path' && item.type === 'dir' && !item.text.endsWith('/')) {
-        suffix += '/';
-      }
-      applySuffix(suffix);
       return;
     }
-    if (force || completionRef.current) {
-      closeGhost();
-      // 光标位置 → 像素
-      const term = termRef.current;
-      if (!term) return;
-      const dims = (term as unknown as { _core?: { _renderService?: { dimensions?: { actualCellWidth: number; actualCellHeight: number } } } })._core?._renderService?.dimensions;
-      const cellW = dims?.actualCellWidth ?? 8;
-      const cellH = dims?.actualCellHeight ?? 13;
-      const state: CompletionState = {
-        items,
-        selected: 0,
-        kind: ctx.kind,
-        prefix: ctx.prefix,
-        x: Math.round(term.buffer.active.cursorX * cellW),
-        y: Math.round(term.buffer.active.cursorY * cellH),
-      };
-      completionRef.current = state;
-      setCompletion(state);
-    } else {
-      // 自动模式：最佳匹配灰色显示（幽灵文本），不实际输入
+    // 自动模式：最佳匹配灰色显示（幽灵文本），不实际输入
+    {
       const item = items[0];
       let suffix = item.text.slice(ctx.prefix.length);
       if (ctx.kind === 'path' && item.type === 'dir' && !item.text.endsWith('/')) {
@@ -275,25 +236,9 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
     }
   };
 
-  const applyCompletion = (): void => {
-    const comp = completionRef.current;
-    if (!comp) return;
-    const item = comp.items[comp.selected];
-    let suffix = item.text.slice(comp.prefix.length);
-    if (comp.kind === 'path' && item.type === 'dir' && !item.text.endsWith('/')) {
-      suffix += '/';
-    }
-    if (suffix === '') {
-      closeCompletion();
-      return;
-    }
-    applySuffix(suffix);
-    closeCompletion();
-  };
-
   const scheduleAuto = (): void => {
     clearTimeout(autoTimerRef.current);
-    autoTimerRef.current = window.setTimeout(() => void requestCompletion(false), 120);
+    autoTimerRef.current = window.setTimeout(() => void requestCompletion(), 120);
   };
 
   /** 多行粘贴确认发送：与正常输入同一套收尾（视口在顶部先回底 + 发送 + 输入缓冲同步 + 补全） */
@@ -424,32 +369,6 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
         return;
       }
 
-      const comp = completionRef.current;
-
-      // 浮层打开时的按键拦截
-      if (comp) {
-        if (d === '\r' || d === '\t') {
-          applyCompletion();
-          return;
-        }
-        if (d === '\x1b[A') {
-          completionRef.current = { ...comp, selected: Math.max(0, comp.selected - 1) };
-          setCompletion(completionRef.current);
-          return;
-        }
-        if (d === '\x1b[B') {
-          completionRef.current = { ...comp, selected: Math.min(comp.items.length - 1, comp.selected + 1) };
-          setCompletion(completionRef.current);
-          return;
-        }
-        if (d.startsWith('\x1b')) {
-          closeCompletion();
-          return;
-        }
-        // 普通字符/退格：不关闭列表，继续作为普通输入处理（发送到 shell + 更新缓冲），
-        // scheduleAuto 会按新前缀重新请求补全，列表实时过滤（主流 SSH 工具行为）
-      }
-
       // 方向键右键：应用幽灵补全（无 ghost 时正常移动光标）
       if (d === '\x1b[C') {
         if (ghostRef.current) {
@@ -509,7 +428,7 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
         // Ctrl+C：shell 中断清行，同步输入缓冲（避免补全上下文残留）
         cmdBufRef.current = '';
         cursorRef.current = 0;
-        closeCompletion();
+        closeGhost();
       } else if (d === '\x15') {
         // Ctrl+U：删除光标前所有字符（readline）
         cmdBufRef.current = cmdBufRef.current.slice(cursorRef.current);
@@ -524,18 +443,21 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
         cursorRef.current = trimmed.length;
         scheduleAuto();
       } else if (d === '\x01') {
-        // Ctrl+A：光标到行首
+        // Ctrl+A：光标到行首（离开行尾：清 ghost，防右键把 suffix 插到行中间）
         cursorRef.current = 0;
+        closeGhost();
       } else if (d === '\x05') {
-        // Ctrl+E：光标到行尾
+        // Ctrl+E：光标到行尾（ghost 可重新生成，下一轮 scheduleAuto 处理）
         cursorRef.current = cmdBufRef.current.length;
       } else if (d === '\x1b[D') {
+        // 左移：离开行尾即清 ghost
         cursorRef.current = Math.max(0, cursorRef.current - 1);
+        closeGhost();
       } else if (d === '\x1b[A' || d === '\x1b[B') {
         // 历史命令：缓冲失效
         cmdBufRef.current = '';
         cursorRef.current = 0;
-        closeCompletion();
+        closeGhost();
       } else if (!d.startsWith('\x1b')) {
         // 视口在顶部（clear 后）时输入先滚回底部
         if (term.buffer.active.viewportY === 0) term.scrollToBottom();
@@ -745,7 +667,6 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
       window.clearTimeout(reconnectTimerRef.current);
       window.clearTimeout(exitTimerRef.current);
       shouldReconnectRef.current = false;
-      closeCompletion();
       if (streamIdRef.current) {
         // tab 仍存在 = 布局移动（拖拽分屏/合并）等非关闭操作：TerminalView 由内容池按 tab id
         // 保持挂载，此处仅在真正卸载时触发（closeTab/登出）；服务端按 kind=open 断开对应会话
@@ -1043,56 +964,6 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
         );
       })()}
 
-      {/* 补全浮层 */}
-      {completion && (
-        <div
-          className="absolute z-50 w-72 overflow-hidden rounded-sm border border-[#3c3c3c] bg-[#252526] shadow-2xl"
-          style={(() => {
-            // VSCode 式：优先在光标下方弹出（不遮当前输入行）；下方空间不足时收窄高度，
-            // 只有完全放不下才弹到上方（底部对齐光标行上方，尽量不遮输入内容）
-            const elH = termRef.current?.element?.clientHeight ?? 0;
-            const below = elH - (completion.y + 13);
-            const listMaxH = Math.min(224, Math.max(48, below - 44));
-            const top = below >= 54 ? completion.y + 13 : Math.max(0, completion.y - listMaxH - 44);
-            return { left: Math.min(completion.x, 200), top };
-          })()}
-        >
-          <div
-            className="overflow-y-auto py-0.5"
-            style={{ maxHeight: Math.min(224, Math.max(48, (termRef.current?.element?.clientHeight ?? 0) - (completion.y + 13) - 44)) }}
-          >
-            {completion.items.map((it, i) => (
-              <div
-                key={it.text + i}
-                className={`flex cursor-pointer items-center gap-2 px-3 py-1 text-[12px] ${
-                  i === completion.selected ? 'bg-[#094771] text-white' : 'text-[#cccccc] hover:bg-[#2a2d2e]'
-                }`}
-                onMouseEnter={() => {
-                  completionRef.current = { ...completion, selected: i };
-                  setCompletion(completionRef.current);
-                }}
-                onClick={applyCompletion}
-              >
-                <span className="w-4 shrink-0 text-center">
-                  {it.type === 'dir' ? (
-                    <span className="text-[#dcb67a]">▸</span>
-                  ) : it.type === 'cmd' ? (
-                    <span className="text-[#4fc1ff]">&gt;_</span>
-                  ) : it.type === 'svc' ? (
-                    <span className="text-[#4ec9b0]">⚙</span>
-                  ) : (
-                    <span className="text-[#858585]">·</span>
-                  )}
-                </span>
-                <span className="truncate font-mono">{it.text}</span>
-              </div>
-            ))}
-          </div>
-          <div className="border-t border-[#3c3c3c] bg-[#1e1e1e] px-3 py-0.5 text-[10px] text-[#5a5a5a]">
-            ↑↓ 选择 · Enter 确认 · Esc 关闭
-          </div>
-        </div>
-      )}
       {/* 回放播放器 */}
       {replayOpen && recordingRef.current.length > 0 && (
         <ReplayOverlay
