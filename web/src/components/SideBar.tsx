@@ -286,6 +286,7 @@ function HostsSideBar({ onContextMenu }: { onContextMenu: (e: React.MouseEvent, 
   const hostModal = useStore((s) => s.hostModal);
   const openHostModal = useStore((s) => s.openHostModal);
   const closeHostModal = useStore((s) => s.closeHostModal);
+  const pushToast = useStore((s) => s.pushToast);
   const grouped = useMemo(() => groupHosts(hosts), [hosts]);
   // 分组折叠状态（localStorage 持久化）
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(() => {
@@ -322,7 +323,7 @@ function HostsSideBar({ onContextMenu }: { onContextMenu: (e: React.MouseEvent, 
       await api(`/api/hosts/${h.id}`, { method: 'DELETE' });
       await loadHosts();
     } catch (err) {
-      alert((err as Error).message);
+      pushToast({ hostName: h.name, kind: 'error', title: '主机', text: (err as Error).message });
     }
   };
 
@@ -690,7 +691,7 @@ function SftpSideBar() {
       await fetchDir(hostId, parentPath);
       setCtx(null);
     } catch (err) {
-      alert((err as Error).message);
+      pushToast({ hostName: '文件', kind: 'error', title: '文件', text: (err as Error).message });
     }
   };
 
@@ -729,7 +730,7 @@ function SftpSideBar() {
       await fetchDir(hostId, dirPath);
       setCtx(null);
     } catch (err) {
-      alert((err as Error).message);
+      pushToast({ hostName: '文件', kind: 'error', title: '文件', text: (err as Error).message });
     }
   };
 
@@ -795,7 +796,7 @@ function SftpSideBar() {
       void fetchDir(hostId, parent);
       setChmod(null);
     } catch (err) {
-      alert((err as Error).message);
+      pushToast({ hostName: '文件', kind: 'error', title: '文件', text: (err as Error).message });
     }
   };
 
@@ -1501,7 +1502,7 @@ export default function SideBar({ view }: { view: View }) {  const sidebarWidth 
       await api(`/api/hosts/${h.id}`, { method: 'DELETE' });
       await loadHosts();
     } catch (err) {
-      alert((err as Error).message);
+      pushToast({ hostName: h.name, kind: 'error', title: '主机', text: (err as Error).message });
     }
     setCtxMenu(null);
   };

@@ -404,6 +404,32 @@ async function run(args) {
       }
 
 
+      case 'sftp-toast': {
+        await openTerminal();
+        await makeTestFile();
+        await nav('文件');
+        const f1 = page.locator('span', { hasText: /^ta-test\.txt$/ }).first();
+        await f1.waitFor({ state: 'attached', timeout: 15000 });
+        await f1.click({ button: 'right', force: true });
+        await page.waitForTimeout(400);
+        await page.locator('button', { hasText: /剪切/ }).first().click();
+        await page.waitForTimeout(400);
+        // 回到终端删除源文件
+        await nav('终端');
+        await page.locator('.xterm:visible').first().click();
+        await page.keyboard.type('rm /tmp/ta-test.txt', { delay: 8 });
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(1200);
+        // 回文件视图点击粘贴 → 源文件已不存在 → 服务端报错 → toast
+        await nav('文件');
+        await page.waitForTimeout(400);
+        await page.locator('button', { hasText: /粘贴/ }).first().click();
+        await page.waitForTimeout(1500);
+        await shot('sftp-toast');
+        break;
+      }
+
+
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);
