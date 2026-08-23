@@ -1072,7 +1072,8 @@ function SftpSideBar() {
         onDrop={(e) => {
           e.preventDefault();
           setDragOver(null);
-          void uploadTo(sftp.path, e.dataTransfer.files);
+          // 空白区落点与工具栏一致：跟随选中目录（而非固定树根视图路径）
+          void uploadTo(opTarget(), e.dataTransfer.files);
         }}
       >
         {!hostId ? (
