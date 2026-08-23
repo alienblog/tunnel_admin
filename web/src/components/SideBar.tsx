@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { api, type ForwardRec, type Host, type SftpItem } from '../api';
 import { useStore, type View } from '../store';
 import { ws } from '../ws';
@@ -437,6 +437,32 @@ function formatSize(n: number): string {
 }
 
 /** SFTP 条目名校验：返回错误文案，'' 表示通过 */
+/** 右键菜单位置：按实测尺寸 clamp，超出底部/右缘时向上/向左翻转；首帧隐藏防闪烁 */
+function useClampedMenu(open: boolean, x: number, y: number) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!open || !ref.current) {
+      setPos(null);
+      return;
+    }
+    const r = ref.current.getBoundingClientRect();
+    let left = x;
+    let top = y;
+    if (left + r.width > window.innerWidth - 8) left = Math.max(8, x - r.width);
+    if (top + r.height > window.innerHeight - 8) top = Math.max(8, y - r.height);
+    setPos({ left, top });
+  }, [open, x, y]);
+  return {
+    ref,
+    style: {
+      left: pos?.left ?? x,
+      top: pos?.top ?? y,
+      visibility: pos ? ('visible' as const) : ('hidden' as const),
+    },
+  };
+}
+
 function validateEntryName(v: string, existing: Set<string>): string {
   if (!v) return '名称不能为空';
   if (v !== v.trim()) return '名称不能以空格开头或结尾';
@@ -467,6 +493,7 @@ function SftpSideBar() {
   const [loadingPaths, setLoadingPaths] = useState<Set<string>>(new Set());
   const [error, setError] = useState('');
   const [ctx, setCtx] = useState<{ x: number; y: number; item: SftpItem; parentPath: string } | null>(null);
+  const ctxClamp = useClampedMenu(!!ctx, ctx?.x ?? 0, ctx?.y ?? 0);
   const fileInput = useRef<HTMLInputElement>(null);
   const dirInput = useRef<HTMLInputElement>(null);
   const sftpClipboard = useStore((s) => s.sftpClipboard);
@@ -1124,8 +1151,9 @@ function SftpSideBar() {
       {/* 右键菜单 */}
       {ctx && (
         <div
+          ref={ctxClamp.ref}
           className="fixed z-50 min-w-44 rounded-sm border border-[#3c3c3c] bg-[#252526] py-1 shadow-2xl"
-          style={{ left: Math.min(ctx.x, window.innerWidth - 210), top: Math.min(ctx.y, window.innerHeight - 320) }}
+          style={ctxClamp.style}
           onContextMenu={(e) => e.preventDefault()}
           // 阻止 mousedown 冒泡：避免「点击外部关闭菜单」监听先关菜单导致点击失效
           onMouseDown={(e) => e.stopPropagation()}
@@ -1495,6 +1523,7 @@ export default function SideBar({ view }: { view: View }) {  const sidebarWidth 
   const dragRef = useRef<{ startX: number; startWidth: number } | null>(null);
   // 主机右键菜单
   const [ctxMenu, setCtxMenu] = useState<{ host: Host; x: number; y: number } | null>(null);
+  const ctxMenuClamp = useClampedMenu(!!ctxMenu, ctxMenu?.x ?? 0, ctxMenu?.y ?? 0);
   const ctxRef = useRef<{ host: Host; x: number; y: number } | null>(null);
 
   /** 右键菜单：编辑 / 克隆 / 删除 */
@@ -1563,8 +1592,9 @@ export default function SideBar({ view }: { view: View }) {  const sidebarWidth 
       {/* 主机右键菜单（编辑 / 克隆 / 删除） */}
       {ctxMenu && (
         <div
+          ref={ctxMenuClamp.ref}
           className="fixed z-50 min-w-32 rounded-sm border border-[#3c3c3c] bg-[#252526] py-1 shadow-2xl"
-          style={{ left: Math.min(ctxMenu.x, window.innerWidth - 160), top: Math.min(ctxMenu.y, window.innerHeight - 130) }}
+          style={ctxMenuClamp.style}
           onMouseDown={(e) => e.stopPropagation()}
           onContextMenu={(e) => e.preventDefault()}
         >

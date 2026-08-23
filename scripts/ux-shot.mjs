@@ -598,6 +598,42 @@ async function run(args) {
         break;
       }
 
+      case 'ctx-flip': {
+        await openTerminal();
+        await makeTestFile();
+        await nav('文件');
+        await page.waitForTimeout(800);
+        // 树滚到底，取最贴近底部的条目右键 → 菜单应向上翻转完整显示
+        await page.evaluate(() => {
+          const c = document.querySelector('.min-h-0.flex-1.overflow-y-auto');
+          if (c) c.scrollTop = c.scrollHeight;
+        });
+        await page.waitForTimeout(600);
+        const target = await page.evaluate(() => {
+          const c = document.querySelector('.min-h-0.flex-1.overflow-y-auto');
+          const rows = [...c.querySelectorAll('button')].filter((b) => b.querySelector('svg') && b.textContent.trim());
+          let best = null;
+          for (const b of rows) {
+            const r = b.getBoundingClientRect();
+            if (r.bottom <= window.innerHeight && r.bottom > (best ? best.bottom : 0)) best = { bottom: r.bottom, y: r.y };
+          }
+          return best;
+        });
+        console.log('target row bottom:', JSON.stringify(target));
+        if (!target) throw new Error('no visible row');
+        await page.mouse.click(200, target.y + 4, { button: 'right' });
+        await page.waitForTimeout(500);
+        const menu = await page.evaluate(() => {
+          const el = document.querySelector('div.fixed.z-50.min-w-44');
+          if (!el) return null;
+          const r = el.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom, height: r.height, innerH: window.innerHeight, fullyVisible: r.top >= 0 && r.bottom <= window.innerHeight };
+        });
+        console.log('menu:', JSON.stringify(menu));
+        await shot('ctx-flip');
+        break;
+      }
+
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);
