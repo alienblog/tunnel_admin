@@ -44,8 +44,8 @@
 
 ## P2（低优先级 / 打磨）
 
-- [ ] **UX-32** “⚡ 快速终端”命名与 title 修正（SideBar.tsx:269-276 打开第一台主机，名称不传达语义）
-- [ ] **UX-33** trusted ● 绿点 tooltip 说明（HostRow/HostsSideBar 无解释）
+- [x] **UX-32** “⚡ 快速终端”命名与 title 修正（SideBar.tsx:269-276 打开第一台主机，名称不传达语义）
+- [x] **UX-33** trusted ● 绿点 tooltip 说明（HostRow/HostsSideBar 无解释）
 - [ ] **UX-34** emoji 图标统一为 SVG（活动栏已 SVG，✎ × ⚡ 🗑 📋 等 30+ 处跨平台渲染不一致；建统一 icon 组件）
 - [ ] **UX-35** ErrorBoundary 增加“重新加载页面”按钮（ErrorBoundary.tsx:18-22 仅清 state 会循环崩溃）
 - [ ] **UX-36** TransferTab 无进行中任务时停 tick（tabs.tsx:1057 每秒空转）

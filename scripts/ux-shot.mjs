@@ -728,6 +728,23 @@ async function run(args) {
         break;
       }
 
+      case 'quick-connect': {
+        // 把 local 设为受信任 → 绿点 + tooltip 可见
+        const hosts = await (await fetch('http://127.0.0.1:8090/api/hosts')).json();
+        const h = hosts.find((x) => x.id === 1);
+        await fetch(`http://127.0.0.1:8090/api/hosts/${h.id}`, {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name: h.name, host: h.host, port: h.port, username: h.username, auth_type: h.auth_type, jump_host_id: h.jump_host_id, credential_id: h.credential_id, group: h.group, tags: h.tags, note: h.note, trusted: true }),
+        });
+        await page.reload({ waitUntil: 'networkidle' });
+        await page.waitForTimeout(1500);
+        await nav('主机');
+        await page.waitForTimeout(600);
+        await shot('quick-connect');
+        break;
+      }
+
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);
