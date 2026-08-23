@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, type Credential, type Host } from '../api';
 import { useStore } from '../store';
 
@@ -41,9 +41,10 @@ function toForm(h: Host): FormState {
   return { ...EMPTY, name: h.name, host: h.host, port: String(h.port), username: h.username, auth_type: h.auth_type, jump_host_id: h.jump_host_id ? String(h.jump_host_id) : '', credential_id: h.credential_id ? String(h.credential_id) : '', group: h.group, tags: h.tags, note: h.note, trusted: h.trusted };
 }
 
-export default function HostForm({ initial, onDone }: { initial: Host | null; onDone: () => void }) {
+export default function HostForm({ initial, onDone, onDirtyChange }: { initial: Host | null; onDone: () => void; onDirtyChange?: (d: boolean) => void }) {
   const [f, setF] = useState<FormState>(initial ? toForm(initial) : EMPTY);
   const [error, setError] = useState('');
+  const [dirty, setDirty] = useState(false);
   const [credentials, setCredentials] = useState<Credential[]>([]);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
@@ -57,7 +58,17 @@ export default function HostForm({ initial, onDone }: { initial: Host | null; on
       .catch(() => {});
   }, []);
 
-  const set = (patch: Partial<FormState>): void => setF((x) => ({ ...x, ...patch }));
+  const set = (patch: Partial<FormState>): void => {
+    setF((x) => ({ ...x, ...patch }));
+    setDirty(true);
+  };
+
+  // 脏标记上抛（供外层弹窗关闭确认）
+  const onDirtyChangeRef = useRef(onDirtyChange);
+  onDirtyChangeRef.current = onDirtyChange;
+  useEffect(() => {
+    onDirtyChangeRef.current?.(dirty);
+  }, [dirty]);
 
   // 已有分组（自由输入 + 下拉选择）
   const groups = [...new Set(hosts.map((h) => h.group).filter((g) => g !== ''))].sort();

@@ -286,6 +286,13 @@ function HostsSideBar({ onContextMenu }: { onContextMenu: (e: React.MouseEvent, 
   const hostModal = useStore((s) => s.hostModal);
   const openHostModal = useStore((s) => s.openHostModal);
   const closeHostModal = useStore((s) => s.closeHostModal);
+  const hostDirtyRef = useRef(false);
+  /** 关闭主机弹窗（表单有未保存修改时二次确认） */
+  const closeHost = (): void => {
+    if (hostDirtyRef.current && !window.confirm('主机表单有未保存的修改，关闭将丢失，确认关闭？')) return;
+    hostDirtyRef.current = false;
+    closeHostModal();
+  };
   const pushToast = useStore((s) => s.pushToast);
   const grouped = useMemo(() => groupHosts(hosts), [hosts]);
   // 分组折叠状态（localStorage 持久化）
@@ -311,7 +318,7 @@ function HostsSideBar({ onContextMenu }: { onContextMenu: (e: React.MouseEvent, 
   // 模态：ESC 关闭（点击遮罩不关闭，需显式操作）
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape' && useStore.getState().hostModal.open) useStore.getState().closeHostModal();
+      if (e.key === 'Escape' && useStore.getState().hostModal.open) closeHost();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -399,13 +406,23 @@ function HostsSideBar({ onContextMenu }: { onContextMenu: (e: React.MouseEvent, 
               <h2 className="text-base font-semibold text-[#cccccc]">{hostModal.editing ? '编辑主机' : '新建主机'}</h2>
               <button
                 title="关闭"
-                onClick={closeHostModal}
+                onClick={closeHost}
                 className="rounded-sm px-1.5 text-[#969696] hover:bg-[#3a3d41] hover:text-white"
               >
                 ✕
               </button>
             </div>
-            <HostForm initial={hostModal.editing} onDone={closeHostModal} />
+            <HostForm
+              key={hostModal.editing ? `edit-${hostModal.editing.id}` : 'new'}
+              initial={hostModal.editing}
+              onDone={() => {
+                hostDirtyRef.current = false;
+                closeHostModal();
+              }}
+              onDirtyChange={(d) => {
+                hostDirtyRef.current = d;
+              }}
+            />
           </div>
         </div>
       )}

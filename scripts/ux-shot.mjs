@@ -585,6 +585,19 @@ async function run(args) {
         break;
       }
 
+      case 'host-modal-dirty': {
+        await openTerminal();
+        await nav('主机');
+        await page.locator('button[title="新建主机"]').first().click();
+        await page.waitForTimeout(500);
+        await page.locator('input[placeholder="留空则用主机地址"]').fill('ux-dirty-host');
+        await page.waitForTimeout(300);
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(700);
+        await shot('host-modal-dirty');
+        break;
+      }
+
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);
