@@ -198,7 +198,7 @@ export default function HostForm({ initial, onDone }: { initial: Host | null; on
       </div>
       {f.credential_id ? (
         <div className="col-span-2 rounded-sm border border-[#3c3c3c] bg-[#1e1e1e] px-3 py-2 text-xs text-[#858585]">
-          {usingCred ? `将使用凭据「${usingCred.name}」认证（${usingCred.username}，${usingCred.auth_type === 'password' ? '密码' : '私钥'}）；下方可继续填写内联凭据备用` : '所选凭据不存在，请重新选择'}
+          {usingCred ? `将使用凭据「${usingCred.name}」认证（${usingCred.username}，${usingCred.auth_type === 'password' ? '密码' : '私钥'}）；内联凭据字段不显示、不保存，如需改用内联凭据请将凭据改回「不引用（内联凭据）」` : '所选凭据不存在，请重新选择'}
         </div>
       ) : f.auth_type === 'password' ? (
         <div className="col-span-2">
