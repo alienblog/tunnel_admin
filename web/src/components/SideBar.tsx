@@ -418,6 +418,17 @@ function formatSize(n: number): string {
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
+/** SFTP 条目名校验：返回错误文案，'' 表示通过 */
+function validateEntryName(v: string, existing: Set<string>): string {
+  if (!v) return '名称不能为空';
+  if (v !== v.trim()) return '名称不能以空格开头或结尾';
+  if (v === '.' || v === '..') return '非法名称';
+  if (v.includes('/') || v.includes('\\')) return '名称不能包含 / 或 \\';
+  if (/[<>:"|?*]/.test(v)) return '名称不能包含 < > : " | ? *';
+  if (existing.has(v)) return '同级已存在同名条目';
+  return '';
+}
+
 function SftpSideBar() {
   const sftp = useStore((s) => s.sftp);
   const setSftp = useStore((s) => s.setSftp);
@@ -442,6 +453,10 @@ function SftpSideBar() {
   const dirInput = useRef<HTMLInputElement>(null);
   const sftpClipboard = useStore((s) => s.sftpClipboard);
   const setSftpClipboard = useStore((s) => s.setSftpClipboard);
+  /** 树内联新建/重命名输入行（替代 prompt） */
+  const [inline, setInline] = useState<{ kind: 'file' | 'dir' | 'rename'; parentPath: string; item?: SftpItem } | null>(null);
+  const [inlineVal, setInlineVal] = useState('');
+  const [inlineErr, setInlineErr] = useState('');
   /** 文本预览抽屉 */
   const [preview, setPreview] = useState<{
     path: string;
@@ -611,41 +626,60 @@ function SftpSideBar() {
     }
   };
 
-  const mkdir = async (at?: string): Promise<void> => {
-    const name = prompt('目录名称：');
-    if (!name || !hostId) return;
-    const target = at ?? opTarget();
-    try {
-      await api('/api/sftp/mkdir', { method: 'POST', body: JSON.stringify({ hostId: Number(hostId), path: joinPath(target, name) }) });
-      await fetchDir(hostId, target);
-    } catch (err) {
-      alert((err as Error).message);
-    }
+  /** 打开树内联输入行（新建文件/目录 或 重命名） */
+  const startInline = (kind: 'file' | 'dir' | 'rename', parentPath: string, item?: SftpItem): void => {
+    setInline({ kind, parentPath, item });
+    setInlineVal(item ? item.name : '');
+    setInlineErr('');
   };
 
-  const touch = async (at?: string): Promise<void> => {
-    const name = prompt('文件名称：');
-    if (!name || !hostId) return;
-    const target = at ?? opTarget();
-    try {
-      await api('/api/sftp/touch', { method: 'POST', body: JSON.stringify({ hostId: Number(hostId), path: joinPath(target, name) }) });
-      await fetchDir(hostId, target);
-    } catch (err) {
-      alert((err as Error).message);
-    }
+  const cancelInline = (): void => {
+    setInline(null);
+    setInlineVal('');
+    setInlineErr('');
   };
 
-  const rename = async (item: SftpItem, parentPath: string): Promise<void> => {
-    const name = prompt('新名称：', item.name);
-    if (!name || !hostId || name === item.name) return;
+  /** 回车提交：校验非法字符/同名后执行对应操作；失败原因显示在输入行旁 */
+  const commitInline = async (): Promise<void> => {
+    if (!inline || !hostId) return;
+    const { kind, parentPath, item } = inline;
+    const name = inlineVal;
+    const siblings = sftpCache[cacheKey(hostId, parentPath)]?.items ?? [];
+    const existing = new Set(siblings.map((s) => s.name).filter((n) => !(kind === 'rename' && n === item?.name)));
+    const err = validateEntryName(name, existing);
+    if (err) {
+      setInlineErr(err);
+      return;
+    }
     try {
-      const from = joinPath(parentPath, item.name);
-      const to = joinPath(parentPath, name);
-      await api('/api/sftp/rename', { method: 'POST', body: JSON.stringify({ hostId: Number(hostId), from, to }) });
+      if (kind === 'dir') {
+        await api('/api/sftp/mkdir', { method: 'POST', body: JSON.stringify({ hostId: Number(hostId), path: joinPath(parentPath, name) }) });
+      } else if (kind === 'file') {
+        await api('/api/sftp/touch', { method: 'POST', body: JSON.stringify({ hostId: Number(hostId), path: joinPath(parentPath, name) }) });
+      } else if (item && name !== item.name) {
+        await api('/api/sftp/rename', { method: 'POST', body: JSON.stringify({ hostId: Number(hostId), from: joinPath(parentPath, item.name), to: joinPath(parentPath, name) }) });
+      }
+      setInline(null);
+      setInlineVal('');
       await fetchDir(hostId, parentPath);
-    } catch (err) {
-      alert((err as Error).message);
+    } catch (e) {
+      setInlineErr((e as Error).message);
     }
+  };
+
+  const mkdir = (at?: string): void => {
+    if (!hostId) return;
+    startInline('dir', at ?? opTarget());
+  };
+
+  const touch = (at?: string): void => {
+    if (!hostId) return;
+    startInline('file', at ?? opTarget());
+  };
+
+  const rename = (item: SftpItem, parentPath: string): void => {
+    if (!hostId) return;
+    startInline('rename', parentPath, item);
   };
 
   const remove = async (item: SftpItem, parentPath: string): Promise<void> => {
@@ -789,6 +823,57 @@ function SftpSideBar() {
   }, [ctx]);
 
   /** 递归渲染树节点 */
+  /** 重命名输入框（inline 正在重命名目标条目时替换原名称） */
+  const renameInputFor = (it: SftpItem, dirPath: string): React.ReactNode | null => {
+    if (!(inline?.kind === 'rename' && inline.parentPath === dirPath && inline.item?.name === it.name)) return null;
+    return (
+      <input
+        value={inlineVal}
+        autoFocus
+        onChange={(e) => {
+          setInlineVal(e.target.value);
+          setInlineErr('');
+        }}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') void commitInline();
+          else if (e.key === 'Escape') cancelInline();
+        }}
+        onMouseDown={(e) => e.stopPropagation()}
+        onBlur={cancelInline}
+        className="w-full min-w-0 flex-1 rounded-sm border border-[#007acc] bg-[#1e1e1e] px-1 py-0 text-[12px] text-white outline-none"
+      />
+    );
+  };
+
+  /** 新建条目输入行（渲染在目标目录条目末尾） */
+  const newInlineRow = (dirPath: string, depth: number): React.ReactNode => {
+    if (!inline || (inline.kind !== 'file' && inline.kind !== 'dir') || inline.parentPath !== dirPath) return null;
+    return (
+      <div className="flex items-center gap-1 py-[3px] pr-2" style={{ paddingLeft: 8 + depth * 14 }}>
+        <span className="w-3 shrink-0" />
+        <input
+          value={inlineVal}
+          autoFocus
+          placeholder={inline.kind === 'dir' ? '目录名称，回车创建' : '文件名称，回车创建'}
+          onChange={(e) => {
+            setInlineVal(e.target.value);
+            setInlineErr('');
+          }}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === 'Enter') void commitInline();
+            else if (e.key === 'Escape') cancelInline();
+          }}
+          onMouseDown={(e) => e.stopPropagation()}
+          onBlur={cancelInline}
+          className="min-w-0 flex-1 rounded-sm border border-[#007acc] bg-[#1e1e1e] px-1 py-0 text-[12px] text-white outline-none"
+        />
+        {inlineErr && <span className="shrink-0 text-[10px] text-[#f14c4c]">{inlineErr}</span>}
+      </div>
+    );
+  };
+
   const renderDir = (dirPath: string, depth: number): React.ReactNode => {
     const key = cacheKey(hostId, dirPath);
     const items = sftpCache[key]?.items;
@@ -799,7 +884,9 @@ function SftpSideBar() {
         </div>
       ) : null;
     }
-    return items.map((it) => {
+    return (
+      <>
+      {items.map((it) => {
       const full = `${dirPath.replace(/\/+$/, '')}/${it.name}`;
       const fullKey = cacheKey(hostId, full);
       const isDir = it.type === 'dir';
@@ -853,7 +940,7 @@ function SftpSideBar() {
                   <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0 text-[#dcb67a]" fill="currentColor">
                     <path d="M1.5 3A1.5 1.5 0 013 1.5h3.086c.398 0 .78.158 1.061.44l.914.914H13A1.5 1.5 0 0114.5 4.354v8.146A1.5 1.5 0 0113 14H3a1.5 1.5 0 01-1.5-1.5V3z" />
                   </svg>
-                  <span className="truncate">{it.name}</span>
+                  {renameInputFor(it, dirPath) ?? <span className="truncate">{it.name}</span>}
                 </button>
               </>
             ) : (
@@ -862,7 +949,7 @@ function SftpSideBar() {
                 <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0 text-[#858585]" fill="currentColor">
                   <path d="M2 1.5h4.5l2 2H14a1 1 0 011 1V13a1 1 0 01-1 1H2a1 1 0 01-1-1V2.5a1 1 0 011-1z" />
                 </svg>
-                <span className="truncate">{it.name}</span>
+                {renameInputFor(it, dirPath) ?? <span className="truncate">{it.name}</span>}
                 {it.type !== 'dir' && <span className="ml-auto shrink-0 text-[10px] text-[#5a5a5a]">{formatSize(it.size)}</span>}
               </span>
             )}
@@ -870,7 +957,10 @@ function SftpSideBar() {
           {isDir && isOpen && renderDir(full, depth + 1)}
         </div>
       );
-    });
+      })}
+      {newInlineRow(dirPath, depth)}
+      </>
+    );
   };
 
   const crumbs = sftp.path === '.' ? [] : sftp.path.split('/').filter(Boolean);

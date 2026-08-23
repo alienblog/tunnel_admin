@@ -371,6 +371,39 @@ async function run(args) {
       }
 
 
+      case 'sftp-inline': {
+        await openTerminal();
+        await makeTestFile();
+        await nav('文件');
+        // 新建文件：非法名 → 行内错误提示
+        await page.locator('button', { hasText: /＋ 文件/ }).first().click();
+        await page.waitForTimeout(400);
+        const inp = page.locator('input[placeholder*="文件名称"]');
+        await inp.waitFor({ timeout: 5000 });
+        await inp.fill('bad/name');
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(500);
+        await shot('sftp-inline-error');
+        // 合法名 → 创建成功
+        await inp.fill('ux-new.txt');
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(1200);
+        // 重命名 ta-test.txt → 行内输入
+        const file = page.locator('span', { hasText: /^ta-test\.txt$/ }).first();
+        await file.click({ button: 'right', force: true });
+        await page.waitForTimeout(400);
+        await page.locator('button', { hasText: /重命名/ }).first().click();
+        await page.waitForTimeout(400);
+        const rin = page.locator('input[value="ta-test.txt"]');
+        await rin.waitFor({ timeout: 5000 });
+        await rin.fill('ux-renamed.txt');
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(1200);
+        await shot('sftp-inline-done');
+        break;
+      }
+
+
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);
