@@ -87,11 +87,22 @@ async function openTerminal() {
   await page.waitForTimeout(500);
 }
 
-async function makeTestFile() {
+async function runCmd(text) {
   await page.locator('.xterm:visible').first().click();
-  await page.keyboard.type('echo hello tunnel > /tmp/ta-test.txt && cd /tmp', { delay: 8 });
+  await page.keyboard.type(text, { delay: 8 });
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(1200);
+}
+
+/** reveal 文件树：SFTP 跟随依赖显式 pwd（缓冲必须恰为 pwd） */
+async function revealDir() {
+  await runCmd('pwd');
+  await page.waitForTimeout(1200);
+}
+
+async function makeTestFile() {
+  await runCmd('echo hello tunnel > /tmp/ta-test.txt && cd /tmp');
+  await revealDir();
 }
 
 async function openEditor() {
@@ -186,10 +197,8 @@ async function run(args) {
       }
       case 'sftp':
         await openTerminal();
-        await page.locator('.xterm:visible').first().click();
-        await page.keyboard.type('cd /tmp', { delay: 10 });
-        await page.keyboard.press('Enter');
-        await page.waitForTimeout(1500);
+        await runCmd('cd /tmp');
+        await revealDir();
         await nav('文件');
         await page.waitForTimeout(1500);
         await shot('sftp');
@@ -246,6 +255,18 @@ async function run(args) {
         await line.click({ button: 'right', force: true });
         await page.waitForTimeout(700);
         await shot('toast-copy');
+        break;
+      }
+      case 'editor-save': {
+        await openTerminal();
+        await makeTestFile();
+        await openEditor();
+        await page.locator('.cm-content').click();
+        await page.keyboard.type(' world');
+        await page.waitForTimeout(400);
+        await page.keyboard.press('Control+s');
+        await page.waitForTimeout(1000);
+        await shot('editor-save');
         break;
       }
       case 'settings':

@@ -63,6 +63,7 @@ export default function FileEditor({
   readOnly,
   onChange,
   onCursor,
+  onSave,
 }: {
   initialContent: string;
   filename: string;
@@ -70,13 +71,17 @@ export default function FileEditor({
   /** 内容变化回调（同步传入最新全文，供保存/大小显示） */
   onChange?: (text: string) => void;
   onCursor?: (line: number, col: number) => void;
+  /** Ctrl/Cmd+S 保存（仅编辑器聚焦时生效） */
+  onSave?: () => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   const onCursorRef = useRef(onCursor);
+  const onSaveRef = useRef(onSave);
   onChangeRef.current = onChange;
   onCursorRef.current = onCursor;
+  onSaveRef.current = onSave;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -94,7 +99,21 @@ export default function FileEditor({
           // VSCode 式搜索/替换：Ctrl+F 搜索、Ctrl+H 替换、F3 下一个、Ctrl+D 选中下一个
           search({ top: true }),
           highlightSelectionMatches(),
-          keymap.of([...searchKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
+          // Ctrl/Cmd+S 保存：绑定在编辑器 keymap（仅聚焦时生效；window 级监听会让隐藏 tab 的编辑器全局误触发）
+          keymap.of([
+            {
+              key: 'Mod-s',
+              preventDefault: true,
+              run: () => {
+                onSaveRef.current?.();
+                return true;
+              },
+            },
+            ...searchKeymap,
+            ...defaultKeymap,
+            ...historyKeymap,
+            indentWithTab,
+          ]),
           lang ?? [],
           oneDark,
           EditorView.lineWrapping,

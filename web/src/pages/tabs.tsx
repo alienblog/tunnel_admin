@@ -80,17 +80,6 @@ export function EditorTab({ tab }: { tab: Extract<OuterTab, { kind: 'editor' }> 
     }
   }, [binary, tooBig, saving, content, tab, pushToast, setEditorDirty]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-        e.preventDefault();
-        void save();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [save]);
-
   const markDirty = (text: string): void => {
     setContent(text); // 同步最新内容（保存/大小显示）
     setDirty(true);
@@ -156,6 +145,7 @@ export function EditorTab({ tab }: { tab: Extract<OuterTab, { kind: 'editor' }> 
             readOnly={tooBig}
             onChange={markDirty}
             onCursor={(line, col) => setCursor({ line, col })}
+            onSave={() => void save()}
           />
         )}
       </div>
