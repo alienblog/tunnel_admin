@@ -28,6 +28,12 @@ export function EditorTab({ tab }: { tab: Extract<OuterTab, { kind: 'editor' }> 
   const [loaded, setLoaded] = useState(false);
   const [reloadSeq, setReloadSeq] = useState(0);
   const [content, setContent] = useState<string>('');
+  // 文件大小防抖显示：避免每次按键 new Blob 全量拷贝（5MB 文件每键 MB 级拷贝导致输入卡顿）
+  const [fileSize, setFileSize] = useState(0);
+  useEffect(() => {
+    const t = setTimeout(() => setFileSize(new Blob([content]).size), 300);
+    return () => clearTimeout(t);
+  }, [content]);
   const editorKey = `${reloadSeq}`;
   const closeOuterTab = useStore((s) => s.closeOuterTab);
   const setEditorDirty = useStore((s) => s.setEditorDirty);
@@ -154,7 +160,7 @@ export function EditorTab({ tab }: { tab: Extract<OuterTab, { kind: 'editor' }> 
       <div className="flex h-6 shrink-0 items-center gap-3 border-t border-[#252526] bg-[#007acc] px-3 text-[11px] text-white">
         <span>{tab.hostName}</span>
         <span>{tab.name}</span>
-        {!binary && <span>{fmtBytes(new Blob([content]).size)}</span>}
+        {!binary && <span>{fmtBytes(fileSize)}</span>}
         {tooBig && <span className="text-[#ffd700]">只读</span>}
         <span className="ml-auto">行 {cursor.line}, 列 {cursor.col}</span>
       </div>
