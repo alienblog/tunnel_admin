@@ -234,6 +234,8 @@ function MetricsBar() {
 
   useEffect(() => {
     const poll = async (): Promise<void> => {
+      // 页面不可见时暂停轮询（切回时立即补采一次）
+      if (document.hidden) return;
       const st = useStore.getState();
       const tab = st.tabs.find((t) => t.id === st.activeTabId);
       if (!tab) {
@@ -241,6 +243,8 @@ function MetricsBar() {
         setHist(null);
         return;
       }
+      // 终端已关闭（shell 退出）：跳过采集，保留上次数据
+      if (tab.status === 'closed') return;
       // 动态终端（插件连接，负 hostId）：无 hosts 记录，跳过指标采集
       if (tab.hostId < 0) {
         st.setMetrics(null);
@@ -293,8 +297,17 @@ function MetricsBar() {
       }
     };
     void poll();
-    const timer = setInterval(() => void poll(), 3000);
-    return () => clearInterval(timer);
+    const timer = setInterval(() => {
+      if (!document.hidden) void poll();
+    }, 3000);
+    const onVisible = (): void => {
+      if (!document.hidden) void poll();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTabId, activeHostId]);
 
