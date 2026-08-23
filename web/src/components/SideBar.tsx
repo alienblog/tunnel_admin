@@ -422,6 +422,7 @@ function SftpSideBar() {
   const sftp = useStore((s) => s.sftp);
   const setSftp = useStore((s) => s.setSftp);
   const tabs = useStore((s) => s.tabs);
+  const sidebarWidth = useStore((s) => s.sidebarWidth);
   const activeTabId = useStore((s) => s.activeTabId);
   const pushToast = useStore((s) => s.pushToast);
   // 跟随当前活动终端 tab 的主机（VSCode 文件管理器跟随编辑器）
@@ -1135,7 +1136,10 @@ function SftpSideBar() {
 
       {/* 文本预览抽屉（仅文件） */}
       {preview && (
-        <div className="fixed bottom-0 left-48 right-0 z-40 flex h-72 flex-col border-t border-[#3c3c3c] bg-[#1e1e1e] shadow-2xl">
+        <div
+          className="fixed bottom-0 right-0 z-40 flex h-72 flex-col border-t border-[#3c3c3c] bg-[#1e1e1e] shadow-2xl"
+          style={{ left: 48 + sidebarWidth }}
+        >
           <div className="flex items-center gap-2 border-b border-[#252526] px-3 py-1.5 text-[12px]">
             <span className="font-medium text-[#9cdcfe]">{preview.name}</span>
             <span className="text-[10px] text-[#5a5a5a]">

@@ -285,6 +285,19 @@ async function run(args) {
         await shot('editor-guard');
         break;
       }
+      case 'sftp-preview': {
+        await openTerminal();
+        await makeTestFile();
+        await nav('文件');
+        const file = page.locator('span', { hasText: /^ta-test\.txt$/ }).first();
+        await file.waitFor({ timeout: 15000 });
+        await file.click({ button: 'right', force: true });
+        await page.waitForTimeout(400);
+        await page.locator('button', { hasText: /预览/ }).first().click();
+        await page.waitForTimeout(1200);
+        await shot('sftp-preview');
+        break;
+      }
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);
