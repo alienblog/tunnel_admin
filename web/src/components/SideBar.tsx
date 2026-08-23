@@ -269,10 +269,10 @@ function SessionSideBar({ onHostContextMenu }: { onHostContextMenu: (e: React.Mo
         <button
           onClick={() => void addTab(hosts[0])}
           disabled={hosts.length === 0}
-          title={hosts.length === 0 ? '暂无主机' : '打开第一台主机的终端'}
+          title={hosts.length === 0 ? '暂无主机' : `为列表中第一台主机「${hosts[0].name}」打开一个新终端`}
           className="rounded-sm border border-[#3c3c3c] px-2 py-0.5 text-[11px] text-[#cccccc] hover:bg-[#3a3d41] disabled:opacity-40"
         >
-          ⚡ 快速终端
+          {hosts.length === 0 ? '⚡ 快速连接' : `⚡ 快速连接（${hosts[0].name}）`}
         </button>
       </div>
     </div>
