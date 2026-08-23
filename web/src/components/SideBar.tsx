@@ -34,7 +34,11 @@ function HostRow({ host, onActivate, onEdit, onContextMenu }: { host: Host; onAc
         <path d="M1 3.5A1.5 1.5 0 012.5 2h3.086c.398 0 .78.158 1.061.44l.914.914H13.5A1.5 1.5 0 0115 4.854v7.146a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 011 12V3.5z" />
       </svg>
       <span className="truncate">{host.name}</span>
-      {host.trusted && <span className="text-[10px] text-[#4ec9b0]">●</span>}
+      {host.trusted && (
+        <span className="text-[10px] text-[#4ec9b0]" title="受信任主机：agent（MCP）连接与命令执行跳过审批">
+          ●
+        </span>
+      )}
       <span className="ml-auto hidden shrink-0 gap-0.5 group-hover:flex">
         <button
           title="编辑"
@@ -380,7 +384,11 @@ function HostsSideBar({ onContextMenu }: { onContextMenu: (e: React.MouseEvent, 
                       title={`${h.username}@${h.host}:${h.port}（双击打开终端）`}
                     >
                       <span className="truncate">{h.name}</span>
-                      {h.trusted && <span className="text-[10px] text-[#4ec9b0]">●</span>}
+                      {h.trusted && (
+                        <span className="text-[10px] text-[#4ec9b0]" title="受信任主机：agent（MCP）连接与命令执行跳过审批">
+                          ●
+                        </span>
+                      )}
                       <span className="ml-auto hidden shrink-0 gap-1 group-hover:flex">
                         <button title="编辑" className="rounded px-1 text-[#858585] hover:bg-[#3a3d41] hover:text-white" onClick={() => openHostModal(h)}>
                           ✎
