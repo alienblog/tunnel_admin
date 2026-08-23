@@ -27,7 +27,7 @@
 - [x] **UX-15** ws 断连全局状态指示（状态栏加 连接中断/重连中/已恢复 指示项，ws.ts 暴露状态）
 - [x] **UX-16** 指标轮询 visibilitychange 暂停 + 跳过 closed 终端（App.tsx:273-297）
 - [x] **UX-17** 右键粘贴失败 toast（TerminalView.tsx:832-840 clipboard.readText 被拒静默；提示改用 Ctrl+V）
-- [ ] **UX-18** TUI 滚轮方向键节流 30-50ms（TerminalView.tsx:320-331 触控板连发）
+- [x] **UX-18** TUI 滚轮方向键节流 30-50ms（TerminalView.tsx:320-331 触控板连发）
 - [ ] **UX-19** 常用快捷键：Ctrl+Tab/Ctrl+PageDown 切换终端 tab、Ctrl+Shift+` 新终端、Ctrl+W 关闭 tab
 - [ ] **UX-20** HostForm 文案与行为一致（HostForm.tsx:201“下方可继续填写内联凭据备用”但字段隐藏且不提交）
 - [ ] **UX-21** 删除凭据确认文案修正（tabs.tsx CredentialsSettings.remove“回退为内联凭据”与实际必然认证失败不符）

@@ -286,12 +286,18 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
     // 滚轮：普通终端滚动视口（浏览历史输出）；TUI（alternate screen）转发方向键。
     // 显式接管，避免 wheel 被当作输入历史（readline 上翻）或浏览器页面滚动。
     term.attachCustomWheelEventHandler(() => false); // 关闭 xterm 默认 wheel 处理，由下方自定义处理
+    // TUI 方向键转发节流（40ms）：滚轮事件每帧多个，逐条转发会把 TUI 列表刷飞
+    let lastWheelAt = 0;
     const onWheel = (ev: WheelEvent): void => {
       ev.preventDefault();
       const isAlt = term.buffer.active.type === 'alternate';
       if (isAlt) {
         if (streamIdRef.current) {
-          ws.send({ type: 'terminal:input', streamId: streamIdRef.current, data: ev.deltaY < 0 ? '\x1b[A' : '\x1b[B' });
+          const now = performance.now();
+          if (now - lastWheelAt >= 40) {
+            lastWheelAt = now;
+            ws.send({ type: 'terminal:input', streamId: streamIdRef.current, data: ev.deltaY < 0 ? '\x1b[A' : '\x1b[B' });
+          }
         }
         return;
       }
