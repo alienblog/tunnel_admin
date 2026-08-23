@@ -810,7 +810,8 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
               term.paste(text);
             })
             .catch(() => {
-              // 剪贴板读取失败（无权限）静默
+              // 剪贴板读取失败（无权限）：提示改用 Ctrl+V（浏览器粘贴走原生事件，不依赖该 API）
+              pushToast({ hostName: tab.hostName, kind: 'warning', title: '终端', text: '无法读取剪贴板（权限被拒），请改用 Ctrl+V 粘贴' });
             });
         }}
       />

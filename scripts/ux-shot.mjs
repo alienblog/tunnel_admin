@@ -481,6 +481,20 @@ async function run(args) {
       }
 
 
+      case 'paste-fail': {
+        await openTerminal();
+        // 模拟剪贴板权限被拒
+        await page.evaluate(() => {
+          navigator.clipboard.readText = () => Promise.reject(new Error('denied'));
+        });
+        await page.locator('.xterm:visible').first().click();
+        await page.locator('.xterm:visible').first().click({ button: 'right' });
+        await page.waitForTimeout(900);
+        await shot('paste-fail');
+        break;
+      }
+
+
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);
