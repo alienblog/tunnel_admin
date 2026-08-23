@@ -719,6 +719,7 @@ function DownloadSettings() {
 
 /** 凭据管理：单独保存用户名/密码/私钥，设置主机时可下拉引用 */
 function CredentialsSettings() {
+  const hosts = useStore((s) => s.hosts);
   const [list, setList] = useState<Credential[]>([]);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState<Credential | null>(null);
@@ -773,7 +774,11 @@ function CredentialsSettings() {
   };
 
   const remove = async (c: Credential): Promise<void> => {
-    if (!confirm(`确认删除凭据「${c.name}」？引用它的主机将回退为内联凭据`)) return;
+    const refs = hosts.filter((h) => h.credential_id === c.id);
+    const msg = refs.length > 0
+      ? `确认删除凭据「${c.name}」？${refs.map((h) => `「${h.name}」`).join('、')}（${refs.length} 台主机）正在引用它；删除后这些主机将没有任何可用凭据、无法连接，需在主机编辑里重新填写凭据。`
+      : `确认删除凭据「${c.name}」？`;
+    if (!confirm(msg)) return;
     try {
       await api(`/api/credentials/${c.id}`, { method: 'DELETE' });
       await load();
