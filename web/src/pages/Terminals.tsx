@@ -5,6 +5,7 @@ import {
   computeGroupRects,
   computeLeafRects,
   confirmCloseHost,
+  confirmCloseOuterTab,
   confirmCloseTab,
   type LayoutNode,
   type Rect,
@@ -376,6 +377,7 @@ export default function Terminals() {
                   title="关闭"
                   onClick={() => {
                     if (rightTab.kind === 'host' && !confirmCloseHost(rightTab.hostId)) return;
+                    if (!confirmCloseOuterTab(rightTab)) return;
                     closeOuterTab(rightTab.id);
                   }}
                   className="rounded-sm px-1 text-[#858585] hover:bg-[#f14c4c]/20 hover:text-[#f14c4c]"

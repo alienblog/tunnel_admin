@@ -191,6 +191,14 @@ export function confirmCloseTab(tab: TerminalTab): boolean {
   return true;
 }
 
+/** 关闭确认：编辑器 tab 有未保存修改时二次确认，防止静默丢失 */
+export function confirmCloseOuterTab(tab: OuterTab): boolean {
+  if (tab.kind === 'editor' && useStore.getState().editorDirty[tab.id]) {
+    return window.confirm(`编辑器「${tab.name}」有未保存的修改，关闭将丢失，确认关闭？`);
+  }
+  return true;
+}
+
 /** 关闭确认：主机仍有活动终端连接时二次确认 */
 export function confirmCloseHost(hostId: string): boolean {
   const tabs = useStore.getState().tabs;

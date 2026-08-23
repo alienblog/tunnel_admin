@@ -36,6 +36,7 @@ export function EditorTab({ tab }: { tab: Extract<OuterTab, { kind: 'editor' }> 
   dirtyRef.current = dirty;
 
   const load = useCallback(async (): Promise<void> => {
+    if (dirtyRef.current && !window.confirm('有未保存的修改，重新加载将丢失，确认重新加载？')) return;
     setError('');
     setLoaded(false);
     try {

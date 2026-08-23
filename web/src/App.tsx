@@ -566,6 +566,19 @@ export default function App() {
   }, []);
 
   // 桌面端窗口标题跟随活动主机（浏览器环境无操作）
+  // 编辑器有未保存内容时，刷新/关闭页面前警告（避免静默丢失）
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent): void => {
+      const dirty = Object.values(useStore.getState().editorDirty).some(Boolean);
+      if (dirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, []);
+
   useEffect(() => {
     getDesktop()?.setTitle(activeTitle ?? '');
   }, [activeTitle]);

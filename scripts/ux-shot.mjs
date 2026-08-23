@@ -269,6 +269,22 @@ async function run(args) {
         await shot('editor-save');
         break;
       }
+      case 'editor-guard': {
+        await openTerminal();
+        await makeTestFile();
+        await openEditor();
+        await page.locator('.cm-content').click();
+        await page.keyboard.type(' world');
+        await page.waitForTimeout(400);
+        // 重载按钮 → 应触发原生 confirm（日志 [dialog]），自动拒绝后仍保持 dirty
+        await page.locator('button[title="重新加载"]').click();
+        await page.waitForTimeout(500);
+        // 外层 tab 栏关闭编辑器 tab（第 2 个 tab）→ 应触发 confirm
+        await page.locator('button[title="关闭"]').nth(1).click();
+        await page.waitForTimeout(500);
+        await shot('editor-guard');
+        break;
+      }
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);

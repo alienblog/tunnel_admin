@@ -4,6 +4,7 @@ import {
   computeGroupRects,
   computeLeafRects,
   confirmCloseHost,
+  confirmCloseOuterTab,
   type LayoutNode,
   type OuterTab,
   type Rect,
@@ -142,6 +143,7 @@ function OuterGroupPanel({ node }: { node: Extract<LayoutNode, { type: 'group' }
                 onClick={(e) => {
                   e.stopPropagation();
                   if (tab.kind === 'host' && !confirmCloseHost(tab.hostId)) return;
+                  if (!confirmCloseOuterTab(tab)) return;
                   closeOuterTab(id);
                 }}
                 title="关闭"

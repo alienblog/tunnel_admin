@@ -13,7 +13,7 @@
 - [x] **UX-04** 删除补全下拉浮层死代码（requestCompletion(true) 无调用点，浮层永不可达；清理 force 分支/completion 状态/浮层 JSX/矛盾注释；Tab 保持直发 shell readline 行为不变）
 - [x] **UX-05** Toast 增加 title 字段（App.tsx:599 标题写死“命令完成”，但连接断开/阈值告警等场景不符；store Toast 加可选 title，缺省“命令完成”，更新各 pushToast 调用点）
 - [x] **UX-06** 编辑器 Ctrl+S 改 CodeMirror keymap（tabs.tsx:85-93 window 级监听 + 内容池隐藏 tab 常驻 → 任意位置 Ctrl+S 保存远程文件；FileEditor 加 onSave prop + Mod-s keymap，移除 window 监听）
-- [ ] **UX-07** 编辑器未保存保护（重载按钮 dirty 时确认；关闭 editor tab 确认（外层组 + 右栏两处入口，store 加 confirmCloseOuterTab）；App 级 beforeunload 守卫）
+- [x] **UX-07** 编辑器未保存保护（重载按钮 dirty 时确认；关闭 editor tab 确认（外层组 + 右栏两处入口，store 加 confirmCloseOuterTab）；App 级 beforeunload 守卫）
 - [ ] **UX-08** 编辑器大小显示不再每键 new Blob（tabs.tsx:166 5MB 文件每键 MB 级拷贝；改 300ms 防抖计算）
 - [ ] **UX-09** SFTP 预览抽屉动态定位（SideBar.tsx:1138 left-48 写死与侧边栏宽度 200-800 不匹配；按 store.sidebarWidth 定位）
 - [ ] **UX-10** 审批弹窗（ApprovalModal.tsx:9 默认勾选“始终信任”：command 类型默认不勾选并改写文案；增加 60s 超时倒计时；多待审批可切换查看）
