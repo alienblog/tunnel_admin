@@ -692,6 +692,29 @@ async function run(args) {
         break;
       }
 
+      case 'plugin-install': {
+        await page.locator('button[title="插件"]').first().click();
+        await page.waitForTimeout(1000);
+        await page.setInputFiles('input[type="file"][accept=".taplugin"]', '/tmp/ux-test-plugin.taplugin');
+        // 轮询安装按钮文本，捕获「正在安装」忙态（安装完成前）
+        const btnTexts = await page.evaluate(async () => {
+          const seen = new Set();
+          const t0 = Date.now();
+          while (Date.now() - t0 < 8000) {
+            const btn = [...document.querySelectorAll('button')].find((b) => b.textContent.includes('安装') || b.textContent.includes('处理中'));
+            if (btn) seen.add(btn.textContent.trim());
+            if (seen.size > 1) break;
+            await new Promise((r) => setTimeout(r, 30));
+          }
+          return [...seen];
+        });
+        console.log('install button texts:', JSON.stringify(btnTexts));
+        await shot('plugin-install-busy');
+        await page.waitForTimeout(4000);
+        await shot('plugin-install-done');
+        break;
+      }
+
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);

@@ -12,6 +12,7 @@ export default function PluginsManage() {
   const openOuterTab = useStore((s) => s.openOuterTab);
   const setView = useStore((s) => s.setView);
   const [busy, setBusy] = useState(false);
+  const [installing, setInstalling] = useState<string | null>(null); // 正在安装的包名（按钮忙态提示）
   const [devDirs, setDevDirs] = useState<string[]>([]);
   const [dirInput, setDirInput] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -49,7 +50,12 @@ export default function PluginsManage() {
       bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
     }
     const contentBase64 = btoa(bin);
-    await act(() => api('/api/plugins/install', { method: 'POST', body: JSON.stringify({ filename: file.name, contentBase64 }) }), `已安装 ${file.name}`);
+    setInstalling(file.name);
+    try {
+      await act(() => api('/api/plugins/install', { method: 'POST', body: JSON.stringify({ filename: file.name, contentBase64 }) }), `已安装 ${file.name}`);
+    } finally {
+      setInstalling(null);
+    }
     if (fileRef.current) fileRef.current.value = '';
   };
 
@@ -75,7 +81,7 @@ export default function PluginsManage() {
             disabled={busy}
             className="rounded-sm border border-[#3c3c3c] bg-[#2d2d2d] px-3 py-1.5 text-sm text-[#cccccc] hover:bg-[#3a3a3a] disabled:opacity-50"
           >
-            安装 .taplugin…
+            {installing ? `⏳ 正在安装 ${installing}…` : busy ? '⏳ 处理中…' : '安装 .taplugin…'}
           </button>
           <button
             onClick={() => void act(() => api('/api/plugins/reload', { method: 'POST' }), '已重新加载插件')}

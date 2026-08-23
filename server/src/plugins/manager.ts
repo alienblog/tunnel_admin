@@ -122,7 +122,8 @@ export class PluginManager {
       if (!requireAuth(req, reply, this.config)) return;
       return { plugins: [...this.loaded.values()].map((p) => p.info) };
     });
-    app.post('/api/plugins/install', async (req, reply) => {
+    // 包体 base64 约 4/3 倍膨胀：放开到 50MB（与下方包大小校验一致，避免 1MB 默认限流 413）
+    app.post('/api/plugins/install', { bodyLimit: 50 * 1024 * 1024 }, async (req, reply) => {
       if (!requireAuth(req, reply, this.config)) return;
       const body = (req.body ?? {}) as { filename?: string; contentBase64?: string };
       const filename = body.filename ?? '';
