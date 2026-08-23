@@ -577,13 +577,14 @@ function SftpSideBar() {
 
   const joinPath = (dir: string, name: string): string => dir.replace(/\/+$/, '') + '/' + name;
 
-  /** 操作目标：选中目录优先（树根兜底）——＋文件/＋目录/上传 作用于用户选中的目录 */
+  /** 操作目标：选中目录优先；选中文件回退其父目录；均无则当前视图路径——＋文件/＋目录/上传/拖拽落点 均作用于此 */
   const opTarget = (): string => {
     const sel = sftp.selectedPath;
     if (sel && hostId) {
       const parent = sel.slice(0, sel.lastIndexOf('/')) || '/';
       const item = sftpCache[cacheKey(hostId, parent)]?.items.find((it) => joinPath(parent, it.name) === sel);
       if (item?.type === 'dir') return sel;
+      if (item) return parent; // 选中文件：回退文件父目录（而非树根）
     }
     return sftp.path;
   };
