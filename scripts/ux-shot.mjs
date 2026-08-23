@@ -88,7 +88,7 @@ async function openTerminal() {
 }
 
 async function makeTestFile() {
-  await page.click('.xterm');
+  await page.locator('.xterm:visible').first().click();
   await page.keyboard.type('echo hello tunnel > /tmp/ta-test.txt && cd /tmp', { delay: 8 });
   await page.keyboard.press('Enter');
   await page.waitForTimeout(1500);
@@ -128,7 +128,7 @@ async function run(args) {
         break;
       case 'type':
         await openTerminal();
-        await page.click('.xterm');
+        await page.locator('.xterm:visible').first().click();
         await page.keyboard.type(arg, { delay: 15 });
         await page.keyboard.press('Enter');
         await page.waitForTimeout(800);
@@ -136,7 +136,7 @@ async function run(args) {
         break;
       case 'search-ctrlf':
         await openTerminal();
-        await page.click('.xterm');
+        await page.locator('.xterm:visible').first().click();
         await page.keyboard.type('echo hello world 12345', { delay: 10 });
         await page.keyboard.press('Enter');
         await page.waitForTimeout(500);
@@ -146,7 +146,7 @@ async function run(args) {
         break;
       case 'search-ctrshf':
         await openTerminal();
-        await page.click('.xterm');
+        await page.locator('.xterm:visible').first().click();
         await page.keyboard.type('echo hello world 12345', { delay: 10 });
         await page.keyboard.press('Enter');
         await page.waitForTimeout(500);
@@ -156,14 +156,14 @@ async function run(args) {
         break;
       case 'paste-multiline':
         await openTerminal();
-        await page.click('.xterm');
+        await page.locator('.xterm:visible').first().click();
         await page.keyboard.insertText('line one alpha\nline two beta\necho done');
         await page.waitForTimeout(500);
         await shot('paste-multiline');
         break;
       case 'sftp':
         await openTerminal();
-        await page.click('.xterm');
+        await page.locator('.xterm:visible').first().click();
         await page.keyboard.type('cd /tmp', { delay: 10 });
         await page.keyboard.press('Enter');
         await page.waitForTimeout(1500);

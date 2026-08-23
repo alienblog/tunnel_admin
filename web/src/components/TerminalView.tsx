@@ -335,10 +335,21 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
     // journalctl -f 等持续输出场景：清掉旧内容避免 scrollback 累积导致渲染卡顿；
     // 在 DOM 层处理以区分 shift（传统字节流中 Ctrl+Shift+K 与 Ctrl+K 同为 \x0b，
     // 若在 onData 拦截会破坏 bash 的 Ctrl+K 剪切到行尾）
+    // Ctrl+Shift+F（VSCode 搜索约定）：打开终端内搜索。
+    // 不用 Ctrl+F：那是 readline 标准键（光标右移）且与浏览器页面查找冲突，
+    // 终端场景下劫持会破坏 bash 操作习惯
     term.attachCustomKeyEventHandler((e) => {
-      if (e.type === 'keydown' && e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'k') {
-        term.clear();
-        return false;
+      if (e.type === 'keydown' && e.ctrlKey && e.shiftKey) {
+        const k = e.key.toLowerCase();
+        if (k === 'k') {
+          term.clear();
+          return false;
+        }
+        if (k === 'f') {
+          e.preventDefault();
+          setSearchOpen(true);
+          return false;
+        }
       }
       return true;
     });
@@ -368,11 +379,6 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
       // Enter：若整行是 clear，不发送（保留终端历史），仅把视口滚动到顶部
       const onData = term.onData((d) => {
         if (tab.ended) return;
-      // Ctrl+F：打开搜索
-      if (d === '\x06') {
-        setSearchOpen(true);
-        return;
-      }
       const comp = completionRef.current;
 
       // 浮层打开时的按键拦截

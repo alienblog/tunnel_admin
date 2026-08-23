@@ -7,7 +7,7 @@
 
 ## P0（高优先级：日常使用受阻 / 数据丢失风险）
 
-- [ ] **UX-01** 终端搜索快捷键 Ctrl+F → Ctrl+Shift+F（TerminalView.tsx:372 拦截 \x06 破坏 readline 前进键且冲突浏览器查找；在 attachCustomKeyEventHandler 中处理并 preventDefault，onData 不再拦截 \x06；同步 README）
+- [x] **UX-01** 终端搜索快捷键 Ctrl+F → Ctrl+Shift+F（TerminalView.tsx:372 拦截 \x06 破坏 readline 前进键且冲突浏览器查找；在 attachCustomKeyEventHandler 中处理并 preventDefault，onData 不再拦截 \x06；同步 README）
 - [ ] **UX-02** 多行粘贴确认改页内确认条（TerminalView.tsx:493 原生 window.confirm：阻塞、Electron 焦点丢失；改页内确认条 + “不再询问”持久化到 localStorage）
 - [ ] **UX-03** 幽灵补全错位修复（TerminalView.tsx:402-482：Ctrl+A/左移后 ghost 不清除，右键会把 suffix 插到行中间；仅当光标在行尾/补全前缀末尾时显示 ghost，光标移动即清除）
 - [ ] **UX-04** 删除补全下拉浮层死代码（requestCompletion(true) 无调用点，浮层永不可达；清理 force 分支/completion 状态/浮层 JSX/矛盾注释；Tab 保持直发 shell readline 行为不变）
