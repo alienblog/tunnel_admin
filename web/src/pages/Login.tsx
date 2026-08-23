@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { api } from '../api';
+import { useStore } from '../store';
 
 export default function Login() {
+  const unauthNote = useStore((s) => s.unauthNote);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -26,6 +28,11 @@ export default function Login() {
           <div className="text-2xl font-bold text-[#4fc1ff]">&gt;_ TunnelAdmin</div>
           <div className="mt-1 text-[12px] text-[#858585]">Web SSH 连接管理器</div>
         </div>
+        {unauthNote && (
+          <div className="mb-4 rounded-sm border border-[#cca700]/50 bg-[#cca700]/10 px-3 py-2 text-[12px] leading-relaxed text-[#cca700]">
+            {unauthNote}
+          </div>
+        )}
         <label className="mb-1 block text-[12px] text-[#858585]">密码</label>
         <input
           type="password"

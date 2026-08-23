@@ -553,6 +553,10 @@ export default function App() {
       .finally(() => setChecking(false));
 
     const onUnauth = (): void => {
+      // 已登录会话突然 401（密码被改/多端登出）：登录页给出过期说明，避免“静默回登录页”
+      if (useStore.getState().authed) {
+        useStore.getState().setUnauthNote('登录会话已过期（密码可能已被更改或被其他端登出），请重新登录。注意：刷新前未保存的内容（如编辑器修改）可能已丢失。');
+      }
       ws.close();
       useStore.getState().setAuthed(false);
     };

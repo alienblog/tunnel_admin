@@ -334,6 +334,8 @@ function findHostOfTab(hostLayouts: Record<string, LayoutNode>, tabId: string): 
 
 interface AppState {
   authed: boolean;
+  /** 401 会话过期提示（登录页横幅；仅“已登录→401”时设置） */
+  unauthNote: string | null;
   view: View;
   hosts: Host[];
   /** 已加载插件列表（NAV 动态项 / 插件管理页） */
@@ -396,6 +398,7 @@ interface AppState {
   editorDirty: Record<string, boolean>;
 
   setAuthed: (v: boolean) => void;
+  setUnauthNote: (n: string | null) => void;
   setView: (v: View) => void;
   loadHosts: () => Promise<void>;
   loadPlugins: () => Promise<void>;
@@ -490,6 +493,7 @@ function makeTab(kind: TerminalTab['kind'], hostId: number, hostName: string, se
 
 export const useStore = create<AppState>((set, get) => ({
   authed: false,
+  unauthNote: null,
   view: 'terminals',
   hosts: [],
   plugins: [],
@@ -582,6 +586,7 @@ export const useStore = create<AppState>((set, get) => ({
   editorDirty: {},
 
   setAuthed: (v) => set({ authed: v }),
+  setUnauthNote: (n: string | null) => set({ unauthNote: n }),
   setView: (v) => set({ view: v }),
 
   openHostOuter: (hostId, label) => {

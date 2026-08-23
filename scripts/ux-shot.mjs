@@ -715,6 +715,19 @@ async function run(args) {
         break;
       }
 
+      case 'unauth': {
+        await openTerminal(); // 确保指标轮询在跑
+        // 模拟会话过期：指标轮询返回 401
+        await page.route('**/api/metrics*', (route) =>
+          route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }),
+        );
+        await page.waitForTimeout(5000);
+        const txt = await page.evaluate(() => document.body.innerText.slice(0, 500));
+        console.log('on login page:', txt.includes('登录'), '| has note:', txt.includes('会话已过期'));
+        await shot('unauth');
+        break;
+      }
+
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);
