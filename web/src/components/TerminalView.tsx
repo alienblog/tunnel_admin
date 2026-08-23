@@ -114,6 +114,17 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
   // 录制缓冲（帧：相对时间戳 + 数据，cap 10000）
   const recordingRef = useRef<Array<{ t: number; data: string }>>([]);
   const [replayOpen, setReplayOpen] = useState(false);
+  // 多行粘贴待确认（页内确认条，替代原生 window.confirm：不阻塞渲染、关闭后不丢焦点）
+  const [pastePending, setPastePending] = useState<string | null>(null);
+  const [noPasteAsk, setNoPasteAsk] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('ta-no-paste-ask') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const noPasteAskRef = useRef(noPasteAsk);
+  noPasteAskRef.current = noPasteAsk;
   // 连接状态徽标（不写入终端文本）：connecting 常驻 / connected 2s 淡出 / error、closed 常驻
   const [connBadge, setConnBadge] = useState<{ kind: 'connecting' | 'connected' | 'error' | 'closed'; text: string } | null>(null);
   const badgeTimerRef = useRef<number | undefined>(undefined);
@@ -285,6 +296,19 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
     autoTimerRef.current = window.setTimeout(() => void requestCompletion(false), 120);
   };
 
+  /** 多行粘贴确认发送：与正常输入同一套收尾（视口在顶部先回底 + 发送 + 输入缓冲同步 + 补全） */
+  const confirmPaste = (d: string): void => {
+    setPastePending(null);
+    const t = termRef.current;
+    if (t && t.buffer.active.viewportY === 0) t.scrollToBottom();
+    if (!streamIdRef.current) return;
+    ws.send({ type: 'terminal:input', streamId: streamIdRef.current, data: d });
+    const cur = cursorRef.current;
+    cmdBufRef.current = cmdBufRef.current.slice(0, cur) + d + cmdBufRef.current.slice(cur);
+    cursorRef.current = cur + d.length;
+    scheduleAuto();
+  };
+
   const parseEnterCommand = (): void => {
     const cmd = cmdBufRef.current.trim();
     const m = cmd.match(/^cd(?:\s+(.+))?$/);
@@ -379,6 +403,27 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
       // Enter：若整行是 clear，不发送（保留终端历史），仅把视口滚动到顶部
       const onData = term.onData((d) => {
         if (tab.ended) return;
+
+      // Bracketed paste（bash 5.1+ 默认开启）：xterm 把粘贴文本包在 \x1b[200~...\x1b[201~ 里整体到达。
+      // 必须在此处理（先于浮层拦截）：否则以 \x1b 开头会被浮层分支吞掉，
+      // 且原多行确认逻辑只对非 \x1b 块生效，多行粘贴确认在 bracketed paste 下形同虚设。
+      // 多行 → 页内确认条（确认后发送剥离标记的内层文本，逐行执行）；单行 → 原样发送（保留 shell 保护）
+      if (d.startsWith('\x1b[200~') && d.endsWith('\x1b[201~')) {
+        const inner = d.slice('\x1b[200~'.length, d.length - '\x1b[201~'.length);
+        if (inner.length > 1 && /([\r\n])/g.test(inner)) {
+          if (!noPasteAskRef.current) {
+            setPastePending(inner);
+            return;
+          }
+          confirmPaste(inner);
+          return;
+        }
+        if (streamIdRef.current) {
+          ws.send({ type: 'terminal:input', streamId: streamIdRef.current, data: d });
+        }
+        return;
+      }
+
       const comp = completionRef.current;
 
       // 浮层打开时的按键拦截
@@ -494,9 +539,11 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
       } else if (!d.startsWith('\x1b')) {
         // 视口在顶部（clear 后）时输入先滚回底部
         if (term.buffer.active.viewportY === 0) term.scrollToBottom();
-        // 多行粘贴确认（防误操作）
-        if (d.length > 1 && /[\r\n]/.test(d)) {
-          if (!window.confirm(`检测到多行粘贴（${d.length} 字符），确认发送到终端？`)) return;
+        // 多行粘贴确认（防误操作）：页内确认条（原生 window.confirm 阻塞渲染、Electron 关闭后丢焦点）；
+        // 勾选「不再询问」后直接发送
+        if (d.length > 1 && /[\r\n]/.test(d) && !noPasteAskRef.current) {
+          setPastePending(d);
+          return;
         }
         const cur = cursorRef.current;
         cmdBufRef.current = cmdBufRef.current.slice(0, cur) + d + cmdBufRef.current.slice(cur);
@@ -846,6 +893,45 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
             });
         }}
       />
+      {/* 多行粘贴确认条（页内，替代原生 window.confirm：不阻塞、关闭后不丢焦点；top-7 避开连接徽标） */}
+      {pastePending !== null && (
+        <div className="absolute inset-x-0 top-7 z-20 flex items-center gap-2 border border-[#cca700]/60 bg-[#3b3b1d]/95 px-3 py-1.5 text-[12px] shadow-xl backdrop-blur">
+          <span className="shrink-0 text-[#cca700]">⚠</span>
+          <span className="min-w-0 flex-1 truncate text-[#cccccc]">
+            检测到多行粘贴（{pastePending.length} 字符），发送到终端？
+          </span>
+          <label className="flex shrink-0 cursor-pointer items-center gap-1 text-[#858585]">
+            <input
+              type="checkbox"
+              checked={noPasteAsk}
+              onChange={(e) => {
+                const v = e.target.checked;
+                setNoPasteAsk(v);
+                noPasteAskRef.current = v;
+                try {
+                  localStorage.setItem('ta-no-paste-ask', v ? '1' : '0');
+                } catch {
+                  // 忽略存储失败
+                }
+              }}
+              className="accent-[#cca700]"
+            />
+            不再询问
+          </label>
+          <button
+            onClick={() => confirmPaste(pastePending)}
+            className="shrink-0 rounded-sm bg-[#0e639c] px-2.5 py-0.5 font-medium text-white hover:bg-[#1177bb]"
+          >
+            发送
+          </button>
+          <button
+            onClick={() => setPastePending(null)}
+            className="shrink-0 rounded-sm border border-[#3c3c3c] px-2.5 py-0.5 text-[#cccccc] hover:bg-[#3a3d41]"
+          >
+            取消
+          </button>
+        </div>
+      )}
       {/* 连接状态徽标（不写入终端文本；connected 2s 淡出，error/closed 常驻） */}
       {connBadge && (
         <div

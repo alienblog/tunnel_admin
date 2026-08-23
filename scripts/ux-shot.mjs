@@ -154,13 +154,36 @@ async function run(args) {
         await page.waitForTimeout(400);
         await shot('search-ctrshf');
         break;
-      case 'paste-multiline':
+      case 'paste-multiline': {
         await openTerminal();
         await page.locator('.xterm:visible').first().click();
-        await page.keyboard.insertText('line one alpha\nline two beta\necho done');
-        await page.waitForTimeout(500);
+        // 拦截 ws.send 观察应用实际发出的 terminal:input 块（确认条正常工作时应为 0 块）
+        await page.evaluate(() => {
+          window.__taSent = [];
+          const orig = WebSocket.prototype.send;
+          WebSocket.prototype.send = function (data) {
+            try {
+              const m = JSON.parse(data);
+              if (m.type === 'terminal:input') window.__taSent.push(m.data);
+            } catch (e) { /* ignore */ }
+            return orig.call(this, data);
+          };
+        });
+        // insertText 会被浏览器拆成按键序列；用 ClipboardEvent 派发真实 paste（整段一次到达）
+        await page.evaluate((text) => {
+          const ta = document.querySelector('.xterm-helper-textarea');
+          if (!ta) throw new Error('no xterm textarea');
+          ta.focus();
+          const dt = new DataTransfer();
+          dt.setData('text/plain', text);
+          ta.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+        }, 'line one alpha\nline two beta\necho done');
+        await page.waitForTimeout(600);
+        const sent = await page.evaluate(() => window.__taSent);
+        console.log('SENT CHUNKS: ' + JSON.stringify(sent));
         await shot('paste-multiline');
         break;
+      }
       case 'sftp':
         await openTerminal();
         await page.locator('.xterm:visible').first().click();
