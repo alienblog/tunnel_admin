@@ -530,6 +530,42 @@ async function run(args) {
         break;
       }
 
+      case 'transfer-retry': {
+        await openTerminal();
+        await makeTestFile();
+        // 把测试文件设为 000 → 下载必然失败（读取无权限）
+        await nav('终端');
+        await page.locator('.xterm:visible').first().waitFor({ timeout: 15000 });
+        await page.locator('.xterm:visible').first().click();
+        await page.keyboard.type('chmod 000 /tmp/ta-test.txt', { delay: 8 });
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(800);
+        await nav('文件');
+        const f1 = page.locator('span', { hasText: /^ta-test\.txt$/ }).first();
+        await f1.waitFor({ state: 'attached', timeout: 15000 });
+        await f1.click({ button: 'right', force: true });
+        await page.waitForTimeout(400);
+        await page.locator('button', { hasText: /↓ 下载/ }).first().click();
+        await page.waitForTimeout(1500);
+        await nav('传输');
+        await page.waitForTimeout(800);
+        await shot('transfer-retry-1');
+        // 恢复权限后重试（先切回 local 外层 tab，再回终端视图）
+        await page.locator('div.cursor-grab').filter({ hasText: 'local' }).first().click();
+        await page.waitForTimeout(400);
+        await nav('终端');
+        await page.locator('.xterm:visible').first().waitFor({ timeout: 15000 });
+        await page.locator('.xterm:visible').first().click();
+        await page.keyboard.type('chmod 644 /tmp/ta-test.txt', { delay: 8 });
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(800);
+        await nav('传输');
+        await page.locator('button', { hasText: /重试/ }).first().click();
+        await page.waitForTimeout(2000);
+        await shot('transfer-retry-2');
+        break;
+      }
+
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);

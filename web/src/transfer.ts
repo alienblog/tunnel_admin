@@ -33,6 +33,7 @@ export function uploadFileXHR(
     name: f.name,
     path: targetPath,
     hostName,
+    hostId,
     size: f.size,
     transferred: 0,
     status: 'running',
@@ -75,21 +76,34 @@ export function uploadFileXHR(
 }
 
 /** 下载（桌面端流式直写本地文件；Web 端 fetch 流式 + Blob 浏览器下载），自动记录传输状态 */
+/**
+ * 下载（桌面端流式直写本地文件；Web 端 fetch 流式 + Blob 浏览器下载），自动记录传输状态。
+ * reuseId：重试已有失败记录时复用该记录（不新增条目）。
+ */
 export async function downloadWithProgress(
   hostName: string,
   url: string,
   name: string,
   path: string,
+  reuseId?: number,
 ): Promise<void> {
-  const id = useStore.getState().addTransfer({
-    direction: 'down',
-    name,
-    path,
-    hostName,
-    size: 0,
-    transferred: 0,
-    status: 'running',
-  });
+  let id: number;
+  if (reuseId !== undefined) {
+    id = reuseId;
+    useStore.getState().updateTransfer(reuseId, { status: 'running', transferred: 0, size: 0, error: undefined, doneAt: undefined });
+  } else {
+    const hostId = new URL(url, location.origin).searchParams.get('hostId') ?? undefined;
+    id = useStore.getState().addTransfer({
+      direction: 'down',
+      name,
+      path,
+      hostName,
+      hostId,
+      size: 0,
+      transferred: 0,
+      status: 'running',
+    });
+  }
   const update = (p: Partial<TransferRec>): void => {
     useStore.getState().updateTransfer(id, p);
     syncTransferProgress();

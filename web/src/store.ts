@@ -49,6 +49,8 @@ export interface TransferRec {
   transferred: number;
   status: 'running' | 'done' | 'error';
   error?: string;
+  /** 主机 id（重试下载用；旧记录无此字段） */
+  hostId?: string;
   /** 桌面端浏览器下载的本地保存路径（供「定位文件」） */
   localPath?: string;
   /** 完成时间戳（用于计算平均速度） */

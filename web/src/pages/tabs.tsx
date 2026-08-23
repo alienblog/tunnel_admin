@@ -4,6 +4,7 @@ import { useStore, type OuterTab } from '../store';
 import FileEditor from '../components/FileEditor';
 import { THEME_NAMES } from '../themes';
 import { getDesktop, type DownloadPrefs } from '../desktop';
+import { downloadWithProgress } from '../transfer';
 
 /** 外层工具 tab：文件编辑器 / 设置 / 传输管理器 / 审计 */
 
@@ -1055,6 +1056,27 @@ function fmtRate(n: number): string {
 export function TransferTab() {
   const transfers = useStore((s) => s.transfers);
   const clearTransfers = useStore((s) => s.clearTransfers);
+
+  /** 失败下载重试：复用原记录重新拉取（需记录里有 hostId） */
+  const retry = async (t: (typeof transfers)[number]): Promise<void> => {
+    if (!t.hostId) return;
+    try {
+      await downloadWithProgress(t.hostName, `/api/sftp/download?hostId=${t.hostId}&path=${encodeURIComponent(t.path)}`, t.name, t.path, t.id);
+    } catch {
+      // 失败状态已由 downloadWithProgress 写回记录
+    }
+  };
+
+  /** 相对时间（每秒 tick 自动刷新） */
+  const fmtRel = (ts: number, now: number): string => {
+    const s = Math.max(0, Math.floor((now - ts) / 1000));
+    if (s < 60) return '刚刚';
+    const m = Math.floor(s / 60);
+    if (m < 60) return `${m} 分钟前`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `${h} 小时前`;
+    return `${Math.floor(h / 24)} 天前`;
+  };
   // 每秒刷新：进行中任务的平均速度实时更新
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -1063,7 +1085,7 @@ export function TransferTab() {
   }, []);
   const now = Date.now();
   const running = transfers.filter((t) => t.status === 'running');
-  const done = transfers.filter((t) => t.status === 'done').slice(-50).reverse();
+  const done = transfers.filter((t) => t.status === 'done').slice(-100).reverse();
   const failed = transfers.filter((t) => t.status === 'error').reverse();
 
   const Row = ({ t }: { t: (typeof transfers)[number] }) => {
@@ -1085,7 +1107,9 @@ export function TransferTab() {
           </span>
           <span className="min-w-0 flex-1 truncate text-[#cccccc]">{t.name}</span>
           <span className="shrink-0 text-[10px] text-[#5a5a5a]">{t.hostName}</span>
-          <span className="shrink-0 text-[10px] text-[#5a5a5a]">{new Date(t.ts).toLocaleTimeString()}</span>
+          <span className="shrink-0 text-[10px] text-[#5a5a5a]" title={new Date(t.ts).toLocaleString()}>
+            {fmtRel(t.ts, now)}
+          </span>
           {t.status === 'done' && t.direction === 'down' && t.localPath && (
             <button
               title="打开所在文件夹并定位文件"
@@ -1095,7 +1119,20 @@ export function TransferTab() {
               📂 定位
             </button>
           )}
-          {t.status === 'error' && <span className="shrink-0 text-[#f14c4c]">✗</span>}
+          {t.status === 'error' && (
+            <>
+              <span className="shrink-0 text-[#f14c4c]">✗</span>
+              {t.direction === 'down' && t.hostId && (
+                <button
+                  title="重试下载（远端文件需仍存在）"
+                  onClick={() => void retry(t)}
+                  className="shrink-0 rounded-sm border border-[#3c3c3c] px-1.5 py-0.5 text-[10px] text-[#4fc1ff] hover:bg-[#14352e]"
+                >
+                  ↻ 重试
+                </button>
+              )}
+            </>
+          )}
         </div>
         {t.status === 'running' && t.size > 0 && (
           <div className="mt-1.5 flex items-center gap-2">
