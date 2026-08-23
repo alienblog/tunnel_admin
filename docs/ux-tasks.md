@@ -33,7 +33,7 @@
 - [x] **UX-21** 删除凭据确认文案修正（tabs.tsx CredentialsSettings.remove“回退为内联凭据”与实际必然认证失败不符）
 - [x] **UX-22** 终端搜索命中计数 n/m（TerminalView.tsx:878-931 仅“已找到/无结果”）
 - [x] **UX-23** 传输管理器：失败任务重试按钮 + 时间带日期 + 已完成显示 100 条（tabs.tsx TransferTab）
-- [ ] **UX-24** 审计日志分页/关键词/主机过滤（tabs.tsx AuditTab 仅 limit 200 + source 单选）
+- [x] **UX-24** 审计日志分页/关键词/主机过滤（tabs.tsx AuditTab 仅 limit 200 + source 单选）
 - [ ] **UX-25** 主机编辑弹窗关闭前确认未保存（SideBar.tsx:394-410 HostForm 无 dirty 跟踪，✕/ESC 直接丢）
 - [ ] **UX-26** 右键菜单按实测高度 clamp / 超出底部向上翻转（SideBar.tsx:1017、1453 固定 320/130px 拍脑袋值）
 - [ ] **UX-27** 状态栏指标：点击固定详情面板 + “CPU --%”占位 + 终端断开时陈旧数据标注（App.tsx MetricsBar）

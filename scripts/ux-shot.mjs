@@ -566,6 +566,25 @@ async function run(args) {
         break;
       }
 
+      case 'audit': {
+        // 审计表仅 MCP exec 写入：注入测试数据验证过滤/分页（测试库，可写）
+        const { default: Database } = await import('better-sqlite3');
+        const db = new Database('/tmp/ta-test-data/tunneladmin.db');
+        const ins = db.prepare('INSERT INTO audit_log (source, host_id, host_name, command, exit_code, duration_ms) VALUES (?, ?, ?, ?, ?, ?)');
+        for (let i = 0; i < 120; i++) {
+          ins.run(i % 2 ? 'mcp' : 'web', i % 2 ? 2 : 1, i % 2 ? 'local2' : 'local', `seed-cmd-${i} ${i % 3 ? 'ls' : 'df'}`, i % 7 === 0 ? 1 : 0, 10 + i);
+        }
+        db.close();
+        await openTerminal();
+        await nav('审计');
+        await page.waitForTimeout(800);
+        await shot('audit');
+        await page.locator('input[placeholder="命令关键词…"]').fill('seed-cmd-1');
+        await page.waitForTimeout(400);
+        await shot('audit-filter');
+        break;
+      }
+
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);

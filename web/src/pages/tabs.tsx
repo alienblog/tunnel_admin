@@ -1222,14 +1222,19 @@ export function TransferTab() {
 
 // ---------- 审计 ----------
 
+const AUDIT_PAGE_SIZE = 50;
+
 export function AuditTab() {
   const filter = useStore((s) => s.auditFilter);
   const setFilter = useStore((s) => s.setAuditFilter);
   const [entries, setEntries] = useState<AuditEntry[]>([]);
+  const [kw, setKw] = useState('');
+  const [host, setHost] = useState('all');
+  const [page, setPage] = useState(0);
 
   const load = useCallback(async (): Promise<void> => {
     try {
-      setEntries(await api<AuditEntry[]>('/api/audit?limit=200'));
+      setEntries(await api<AuditEntry[]>('/api/audit?limit=1000'));
     } catch {
       // 忽略
     }
@@ -1239,7 +1244,16 @@ export function AuditTab() {
     void load();
   }, [load]);
 
-  const shown = entries.filter((e) => filter === 'all' || e.source === filter);
+  const shown = entries.filter(
+    (e) =>
+      (filter === 'all' || e.source === filter) &&
+      (host === 'all' || e.host_name === host) &&
+      (!kw || (e.command ?? '').toLowerCase().includes(kw.toLowerCase())),
+  );
+  const hosts = [...new Set(entries.map((e) => e.host_name).filter((h): h is string => !!h))].sort();
+  const pages = Math.max(1, Math.ceil(shown.length / AUDIT_PAGE_SIZE));
+  const pageClamped = Math.min(page, pages - 1);
+  const slice = shown.slice(pageClamped * AUDIT_PAGE_SIZE, pageClamped * AUDIT_PAGE_SIZE + AUDIT_PAGE_SIZE);
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-[#1e1e1e]">
@@ -1254,17 +1268,63 @@ export function AuditTab() {
             ] as const
           ).map(([value, label]) => (
             <label key={value} className="flex cursor-pointer items-center gap-1">
-              <input type="radio" name="audit-filter" checked={filter === value} onChange={() => setFilter(value)} className="accent-[#007acc]" />
+              <input type="radio" name="audit-filter" checked={filter === value} onChange={() => { setFilter(value); setPage(0); }} className="accent-[#007acc]" />
               {label}
             </label>
           ))}
         </div>
-        <button onClick={() => void load()} className="ml-auto rounded px-1.5 text-[#858585] hover:bg-[#3a3d41] hover:text-white" title="刷新">
+        <select
+          value={host}
+          onChange={(e) => {
+            setHost(e.target.value);
+            setPage(0);
+          }}
+          className="h-6 rounded-sm border border-[#3c3c3c] bg-[#1e1e1e] px-1 text-[11px] text-[#cccccc] outline-none"
+          title="按主机过滤"
+        >
+          <option value="all">全部主机</option>
+          {hosts.map((h) => (
+            <option key={h} value={h}>
+              {h}
+            </option>
+          ))}
+        </select>
+        <input
+          value={kw}
+          onChange={(e) => {
+            setKw(e.target.value);
+            setPage(0);
+          }}
+          placeholder="命令关键词…"
+          className="h-6 w-40 rounded-sm border border-[#3c3c3c] bg-[#1e1e1e] px-2 text-[11px] text-[#cccccc] outline-none focus:border-[#007acc]"
+        />
+        <div className="ml-auto flex items-center gap-2 text-[11px] text-[#858585]">
+          <button
+            onClick={() => setPage(Math.max(0, pageClamped - 1))}
+            disabled={pageClamped === 0}
+            className="rounded px-1.5 hover:bg-[#3a3d41] hover:text-white disabled:opacity-40"
+            title="上一页"
+          >
+            ‹
+          </button>
+          <span className="whitespace-nowrap">
+            {pageClamped + 1}/{pages} · {shown.length} 条
+          </span>
+          <button
+            onClick={() => setPage(Math.min(pages - 1, pageClamped + 1))}
+            disabled={pageClamped >= pages - 1}
+            className="rounded px-1.5 hover:bg-[#3a3d41] hover:text-white disabled:opacity-40"
+            title="下一页"
+          >
+            ›
+          </button>
+        </div>
+        <button onClick={() => void load()} className="rounded px-1.5 text-[#858585] hover:bg-[#3a3d41] hover:text-white" title="刷新">
           ↻
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        {shown.map((e) => (
+        {slice.map((e) => (
           <div key={e.id} className="rounded-sm px-2 py-[3px] hover:bg-[#2a2d2e]">
             <div className="flex items-center gap-1.5 text-[12px]">
               <span className={e.source === 'mcp' ? 'text-[#cca700]' : 'text-[#4fc1ff]'}>{e.source === 'mcp' ? 'MCP' : 'Web'}</span>
