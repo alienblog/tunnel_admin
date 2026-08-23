@@ -337,6 +337,8 @@ interface AppState {
   /** 已加载插件列表（NAV 动态项 / 插件管理页） */
   plugins: PluginInfo[];
   approvals: ApprovalInfo[];
+  /** ws 连接状态（状态栏断连指示） */
+  wsStatus: 'connected' | 'reconnecting';
   mcpSessions: SessionInfo[];
   tabs: TerminalTab[];
   /** 每主机的布局树（group/split） */
@@ -398,6 +400,7 @@ interface AppState {
   refreshHosts: () => Promise<void>;
   upsertApproval: (a: ApprovalInfo) => void;
   removeApproval: (id: number) => void;
+  setWsStatus: (s: 'connected' | 'reconnecting') => void;
   updateSessions: (sessions: SessionInfo[]) => void;
   pushToast: (t: Omit<Toast, 'id'>) => void;
   removeToast: (id: number) => void;
@@ -489,6 +492,7 @@ export const useStore = create<AppState>((set, get) => ({
   hosts: [],
   plugins: [],
   approvals: [],
+  wsStatus: 'connected',
   mcpSessions: [],
   tabs: [],
   hostLayouts: {},
@@ -787,6 +791,7 @@ export const useStore = create<AppState>((set, get) => ({
     set({ approvals: exists ? get().approvals.map((x) => (x.id === a.id ? a : x)) : [...get().approvals, a] });
   },
   removeApproval: (id) => set({ approvals: get().approvals.filter((x) => x.id !== id) }),
+  setWsStatus: (s) => set({ wsStatus: s }),
 
   updateSessions: (sessions) => {
     const mcp = sessions.filter((s) => s.source === 'mcp');

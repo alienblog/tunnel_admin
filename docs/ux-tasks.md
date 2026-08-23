@@ -22,9 +22,9 @@
 
 - [x] **UX-11** SFTP 新建/重命名页内化 + 文件名校验（prompt() 3 处 SideBar.tsx:614/626/638，无校验、输入 / 静默嵌套；树内联输入行或模态输入，校验非法字符并提示）
 - [x] **UX-12** SFTP alert() 统一改 toast（约 10 处 SideBar.tsx）
-- [ ] **UX-13** SFTP 拖拽落点与工具栏一致（drop 跟随悬停目录、空白回退选中目录，而非固定树根 SideBar.tsx:973-996）
-- [ ] **UX-14** opTarget 选中文件时回退文件父目录（SideBar.tsx:564-572 现回退树根）
-- [ ] **UX-15** ws 断连全局状态指示（状态栏加 连接中断/重连中/已恢复 指示项，ws.ts 暴露状态）
+- [x] **UX-13** SFTP 拖拽落点与工具栏一致（drop 跟随悬停目录、空白回退选中目录，而非固定树根 SideBar.tsx:973-996）
+- [x] **UX-14** opTarget 选中文件时回退文件父目录（SideBar.tsx:564-572 现回退树根）
+- [x] **UX-15** ws 断连全局状态指示（状态栏加 连接中断/重连中/已恢复 指示项，ws.ts 暴露状态）
 - [ ] **UX-16** 指标轮询 visibilitychange 暂停 + 跳过 closed 终端（App.tsx:273-297）
 - [ ] **UX-17** 右键粘贴失败 toast（TerminalView.tsx:832-840 clipboard.readText 被拒静默；提示改用 Ctrl+V）
 - [ ] **UX-18** TUI 滚轮方向键节流 30-50ms（TerminalView.tsx:320-331 触控板连发）

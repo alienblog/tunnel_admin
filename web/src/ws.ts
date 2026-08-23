@@ -41,12 +41,16 @@ export type ClientMsg =
 
 type Handler = (evt: ServerEvent) => void;
 
+/** 客户端连接状态（供状态栏全局指示） */
+export type WsState = 'connected' | 'reconnecting';
+
 class WsClient {
   private ws: WebSocket | null = null;
   private handlers = new Map<string, Set<Handler>>();
   private reconnectAttempt = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private closedByUser = false;
+  private state: WsState = 'reconnecting';
   /** 连接建立前发送的消息（CONNECTING 排队，OPEN 后补发） */
   private pending: string[] = [];
 
@@ -60,6 +64,7 @@ class WsClient {
     ws.onopen = () => {
       const isReconnect = this.reconnectAttempt > 0;
       this.reconnectAttempt = 0;
+      this.setState('connected');
       // 补发连接期间排队的消息（如页面刷新后立即发出的 terminal:open）
       if (this.pending.length > 0) {
         for (const m of this.pending) ws.send(m);
@@ -79,6 +84,7 @@ class WsClient {
     };
     ws.onclose = () => {
       if (this.closedByUser) return;
+      this.setState('reconnecting');
       const delay = Math.min(1000 * 2 ** this.reconnectAttempt, 15000);
       this.reconnectAttempt += 1;
       this.reconnectTimer = setTimeout(() => this.connect(), delay);
@@ -92,6 +98,13 @@ class WsClient {
     this.pending = [];
     this.ws?.close();
     this.ws = null;
+  }
+
+  /** 状态变化广播（ta:ws:state 自定义事件，store 订阅） */
+  private setState(s: WsState): void {
+    if (this.state === s) return;
+    this.state = s;
+    window.dispatchEvent(new CustomEvent('ta:ws:state', { detail: { state: s } }));
   }
 
   send(msg: ClientMsg): void {

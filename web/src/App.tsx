@@ -390,6 +390,7 @@ function MetricsBar() {
 function StatusBar() {
   const mcpCount = useStore((s) => s.mcpSessions.length);
   const tabCount = useStore((s) => s.tabs.length);
+  const wsStatus = useStore((s) => s.wsStatus);
   const view = useStore((s) => s.view);
   const quickCommands = useStore((s) => s.quickCommands);
   const pushToast = useStore((s) => s.pushToast);
@@ -411,6 +412,14 @@ function StatusBar() {
     <div className="flex h-6 shrink-0 items-center gap-4 bg-[#007acc] px-3 text-[12px] text-white">
       <span className="whitespace-nowrap">🤖 agent 会话 {mcpCount}</span>
       <span className="whitespace-nowrap">终端 {tabCount}</span>
+      {wsStatus === 'reconnecting' && (
+        <span
+          className="whitespace-nowrap rounded-sm bg-[#cca700] px-1.5 py-px text-[11px] font-medium text-black"
+          title="与服务的 WebSocket 已断开，正在自动重连；期间的终端输入与事件可能丢失"
+        >
+          ⚠ 连接中断 · 重连中…
+        </span>
+      )}
       <span className="hidden whitespace-nowrap sm:inline">{label}</span>
       {/* 快捷命令（name 显示 / value 执行，| 分隔） */}
       <div className="flex min-w-0 items-center overflow-x-auto whitespace-nowrap">
@@ -503,6 +512,13 @@ export default function App() {
     };
     window.addEventListener('ta:unauthorized', onUnauth);
 
+    // ws 连接状态 → store（状态栏断连指示）
+    const onWsState = (e: Event): void => {
+      const d = (e as CustomEvent<{ state: 'connected' | 'reconnecting' }>).detail;
+      useStore.getState().setWsStatus(d.state);
+    };
+    window.addEventListener('ta:ws:state', onWsState);
+
     const offApprovalNew = ws.on('approval:new', (e) => {
       useStore.getState().upsertApproval({
         id: e.approvalId,
@@ -544,6 +560,7 @@ export default function App() {
 
     return () => {
       window.removeEventListener('ta:unauthorized', onUnauth);
+      window.removeEventListener('ta:ws:state', onWsState);
       offApprovalNew();
       offApprovalResolved();
       offSessions();

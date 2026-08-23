@@ -430,6 +430,57 @@ async function run(args) {
       }
 
 
+      case 'sftp-drop': {
+        await openTerminal();
+        await makeTestFile();
+        await nav('文件');
+        const f1 = page.locator('span', { hasText: /^ta-test\.txt$/ }).first();
+        await f1.waitFor({ state: 'attached', timeout: 15000 });
+        await f1.click({ force: true });
+        await page.waitForTimeout(400);
+        // 合成 drop 事件到树容器空白处（DataTransfer 携带真实 File）
+        await page.evaluate(() => {
+          const file = new File(['ux drop test'], 'ux-drop.txt', { type: 'text/plain' });
+          const dt = new DataTransfer();
+          dt.items.add(file);
+          const container = document.querySelector('.min-h-0.flex-1.overflow-y-auto');
+          const rect = container.getBoundingClientRect();
+          const ev = new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt });
+          Object.defineProperty(ev, 'clientX', { value: rect.right - 30 });
+          Object.defineProperty(ev, 'clientY', { value: rect.bottom - 30 });
+          container.dispatchEvent(ev);
+        });
+        await page.waitForTimeout(2000);
+        await nav('传输');
+        await page.waitForTimeout(800);
+        await shot('sftp-drop');
+        break;
+      }
+
+
+      case 'ws-drop': {
+        // 杀掉测试服务 → ws 断开 → 状态栏出现重连指示
+        const pid = parseInt(fs.readFileSync('/tmp/ta-test-server.pid', 'utf8').trim(), 10);
+        process.kill(pid, 'SIGTERM');
+        await page.waitForTimeout(1800);
+        await shot('ws-drop');
+        // 重启测试服务 → 自动重连 → 指示消失
+        const { spawn } = await import('node:child_process');
+        const child = spawn('bash', ['-c', 'TUNNELADMIN_DATA_DIR=/tmp/ta-test-data TUNNELADMIN_AUTH=none PORT=8090 node server/dist/index.js > /tmp/ta-test-server.log 2>&1 & echo $! > /tmp/ta-test-server.pid'], { cwd: '/home/alien/sources/tunneladmin', detached: true });
+        child.unref();
+        await new Promise((r) => setTimeout(r, 2500));
+        // 等待 /api/me 就绪
+        for (let i = 0; i < 20; i++) {
+          const ok = await fetch('http://127.0.0.1:8090/api/me').then((r) => r.ok).catch(() => false);
+          if (ok) break;
+          await new Promise((r) => setTimeout(r, 500));
+        }
+        await page.waitForTimeout(2500);
+        await shot('ws-restored');
+        break;
+      }
+
+
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);
