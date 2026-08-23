@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, type ApprovalInfo } from './api';
 import { getDesktop } from './desktop';
 import { ws, type SessionInfo } from './ws';
-import { useStore, type HostMetrics, type OuterTab, type PluginInfo, type Toast, type View } from './store';
+import { confirmCloseOuterTab, useStore, type HostMetrics, type OuterTab, type PluginInfo, type Toast, type View } from './store';
 import SideBar from './components/SideBar';
 import Login from './pages/Login';
 import Terminals from './pages/Terminals';
@@ -579,6 +579,46 @@ export default function App() {
       offSessions();
       ws.close();
     };
+  }, []);
+
+  // 常用快捷键：Ctrl+Tab/Ctrl+PageDown 循环切换 tab；Ctrl+Shift+PageUp 反向；Ctrl+Shift+\` 新终端；Ctrl+W 关闭当前 tab
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      const st = useStore.getState();
+      if (!e.ctrlKey || e.altKey) return;
+      // Ctrl+Shift+`（或 ~）：新终端（当前主机或第一台主机）
+      if (e.shiftKey && (e.key === '`' || e.key === '~')) {
+        const outer = st.outerTabs.find((t) => t.id === st.activeOuterId);
+        const host = outer?.kind === 'host' ? st.hosts.find((h) => String(h.id) === outer.hostId) ?? st.hosts[0] : st.hosts[0];
+        if (host) {
+          e.preventDefault();
+          void st.addTab(host);
+        }
+        return;
+      }
+      // Ctrl+W：关闭当前外层 tab（带编辑器 dirty 确认）
+      if (!e.shiftKey && e.key.toLowerCase() === 'w') {
+        const outer = st.outerTabs.find((t) => t.id === st.activeOuterId);
+        if (outer) {
+          e.preventDefault();
+          if (confirmCloseOuterTab(outer)) st.closeOuterTab(outer.id);
+        }
+        return;
+      }
+      // Ctrl+Tab / Ctrl+PageDown：循环切换；Shift 反向
+      const fwd = !e.shiftKey && (e.key === 'Tab' || e.key === 'PageDown');
+      const bwd = e.shiftKey && (e.key === 'Tab' || e.key === 'PageUp');
+      if (fwd || bwd) {
+        const tabs = st.outerTabs;
+        if (tabs.length < 2) return;
+        e.preventDefault();
+        const idx = tabs.findIndex((t) => t.id === st.activeOuterId);
+        const next = bwd ? (idx - 1 + tabs.length) % tabs.length : (idx + 1) % tabs.length;
+        st.setActiveOuter(tabs[next].id);
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, []);
 
   useEffect(() => {

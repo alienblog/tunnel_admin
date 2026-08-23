@@ -495,6 +495,25 @@ async function run(args) {
       }
 
 
+      case 'shortcuts': {
+        await openTerminal();
+        // Ctrl+Shift+backquote：新终端（同一主机第二个内层终端）
+        await page.keyboard.press('Control+Shift+Backquote');
+        await page.waitForTimeout(1500);
+        // 第二个外层 tab：双击主机树 local2 开终端
+        const l2 = page.locator('div[title*="@"]').filter({ hasText: 'local2' }).first();
+        await l2.dblclick();
+        await page.waitForFunction(() => {
+          const rows = document.querySelector('.xterm-rows');
+          return rows && /[$#]\s*$/.test(rows.innerText || '');
+        }, { timeout: 20000 });
+        // Ctrl+Tab：外层 tab 循环 local2 -> local
+        await page.keyboard.press('Control+Tab');
+        await page.waitForTimeout(800);
+        await shot('shortcuts');
+        break;
+      }
+
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);
