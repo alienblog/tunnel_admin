@@ -653,6 +653,24 @@ async function run(args) {
         break;
       }
 
+      case 'toast-cap': {
+        await openTerminal();
+        await runCmd('echo toast toast toast toast');
+        for (let i = 0; i < 10; i++) {
+          await page.locator('.xterm:visible').first().click();
+          // 双击选中一个词 → 右键复制 → toast
+          await page.locator('.xterm-rows').first().locator('span').filter({ hasText: 'toast' }).first().dblclick({ force: true }).catch(() => {});
+          await page.waitForTimeout(150);
+          await page.locator('.xterm:visible').first().click({ button: 'right' });
+          await page.waitForTimeout(250);
+        }
+        await page.waitForTimeout(500);
+        const n = await page.evaluate(() => document.querySelectorAll('[class*="toast"], [data-toast]').length);
+        console.log('toast-ish elements:', n);
+        await shot('toast-cap');
+        break;
+      }
+
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);

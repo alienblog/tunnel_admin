@@ -806,7 +806,9 @@ export const useStore = create<AppState>((set, get) => ({
 
   pushToast: (t) => {
     const id = Date.now() + Math.random();
-    set({ toasts: [...get().toasts, { ...t, id }] });
+    let toasts = [...get().toasts, { ...t, id }];
+    if (toasts.length > 8) toasts = toasts.slice(toasts.length - 8); // 上限 8 条：挤掉最旧
+    set({ toasts });
     setTimeout(() => get().removeToast(id), 8000);
   },
   removeToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
