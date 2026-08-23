@@ -298,6 +298,79 @@ async function run(args) {
         await shot('sftp-preview');
         break;
       }
+      case 'approval': {
+        const base = process.env.SHOT_URL || 'http://127.0.0.1:8090';
+        const j = (m, p, body) => fetch(base + p, { method: m, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }).then((r) => r.json().catch(() => null));
+        // 1) MCP 令牌
+        const tok = await j('POST', '/api/tokens', { name: 'uxtest' });
+        if (!tok || !tok.token) throw new Error('no mcp token');
+        // 2) 第二个未信任主机
+        let hosts = await j('GET', '/api/hosts');
+        let h2 = hosts.find((h) => h.name === 'local2');
+        if (!h2) {
+          h2 = await j('POST', '/api/hosts', { name: 'local2', host: '127.0.0.1', port: 22, username: 'alien', auth_type: 'private_key', private_key: fs.readFileSync('/tmp/ta-sshkey', 'utf8') });
+          hosts = await j('GET', '/api/hosts');
+          h2 = hosts.find((h) => h.name === 'local2');
+        }
+        // 3) MCP initialize（streamable HTTP）
+        const mh = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', Authorization: 'Bearer ' + tok.token };
+        const mcp = async (payload, sid) => {
+          const h = { ...mh };
+          if (sid) h['mcp-session-id'] = sid;
+          return fetch(base + '/mcp', { method: 'POST', headers: h, body: JSON.stringify(payload) });
+        };
+        const initRes = await mcp({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'uxtest', version: '1' } } });
+        const sid = initRes.headers.get('mcp-session-id');
+        await Promise.race([initRes.text(), new Promise((r) => setTimeout(() => r(''), 5000))]);
+        const initNot = await mcp({ jsonrpc: '2.0', method: 'notifications/initialized' }, sid);
+        await initNot.text().catch(() => {});
+        // 4) 两台主机并发 ssh_connect → 两个连接审批
+        const calls = [];
+        calls.push(mcp({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'ssh_connect', arguments: { host: 1 } } }, sid).then((r) => r.text()).catch(() => ''));
+        await page.waitForTimeout(600);
+        calls.push(mcp({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'ssh_connect', arguments: { host: h2.id } } }, sid).then((r) => r.text()).catch(() => ''));
+        // 5) 弹窗：多审批 chips + 60s 倒计时
+        await page.waitForSelector('text=AI Agent 请求', { timeout: 20000 });
+        await page.waitForTimeout(900);
+        await shot('approval-connect');
+        const chip2 = page.locator('button', { hasText: /^2\./ }).first();
+        await chip2.click();
+        await page.waitForTimeout(500);
+        await shot('approval-switch');
+        // 6) API 批准两个连接审批 → 取 sessionId → 触发命令审批
+        const Database = (await import('better-sqlite3')).default;
+        const pendDb = () => {
+          const d = new Database('/tmp/ta-test-data/tunneladmin.db', { readonly: true });
+          const rows = d.prepare("SELECT id FROM approvals WHERE status = 'pending'").all();
+          d.close();
+          return rows;
+        };
+        for (const p of pendDb()) await j('POST', `/api/approvals/${p.id}/resolve`, { approved: true, remember: false });
+        const connText = await Promise.race([calls[0], new Promise((r) => setTimeout(() => r(''), 15000))]);
+        // 解析 SSE → 外层 JSON → 内层 text(JSON) → sessionId
+        let mcpSession = '';
+        const dataLine = String(connText).split('\n').find((l) => l.startsWith('data: ') && l.includes('"id":2'));
+        if (dataLine) {
+          try {
+            const outer = JSON.parse(dataLine.slice(6));
+            const inner = outer.result?.content?.[0]?.text;
+            mcpSession = inner ? JSON.parse(inner).sessionId ?? '' : '';
+          } catch {
+            mcpSession = '';
+          }
+        }
+        const rules0 = await j('GET', '/api/cmd-rules');
+        if (!rules0.find((x) => x.pattern === 'uxtest-echo')) await j('POST', '/api/cmd-rules', { pattern: 'uxtest-echo', action: 'approve', note: 'ux 视觉测试' });
+        calls.push(mcp({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'ssh_exec', arguments: mcpSession ? { command: 'uxtest-echo hi', session: mcpSession } : { command: 'uxtest-echo hi' } } }, sid).then((r) => r.text()).catch(() => ''));
+        await page.waitForSelector('text=AI Agent 请求执行命令', { timeout: 20000 });
+        await page.waitForTimeout(900);
+        await shot('approval-command');
+        // 7) 收尾：拒绝残留审批
+        for (const p of pendDb()) await j('POST', `/api/approvals/${p.id}/resolve`, { approved: false, remember: false });
+        break;
+      }
+
+
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);

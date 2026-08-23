@@ -16,7 +16,7 @@
 - [x] **UX-07** 编辑器未保存保护（重载按钮 dirty 时确认；关闭 editor tab 确认（外层组 + 右栏两处入口，store 加 confirmCloseOuterTab）；App 级 beforeunload 守卫）
 - [x] **UX-08** 编辑器大小显示不再每键 new Blob（tabs.tsx:166 5MB 文件每键 MB 级拷贝；改 300ms 防抖计算）
 - [x] **UX-09** SFTP 预览抽屉动态定位（SideBar.tsx:1138 left-48 写死与侧边栏宽度 200-800 不匹配；按 store.sidebarWidth 定位）
-- [ ] **UX-10** 审批弹窗（ApprovalModal.tsx:9 默认勾选“始终信任”：command 类型默认不勾选并改写文案；增加 60s 超时倒计时；多待审批可切换查看）
+- [x] **UX-10** 审批弹窗（ApprovalModal.tsx:9 默认勾选“始终信任”：command 类型默认不勾选并改写文案；增加 60s 超时倒计时；多待审批可切换查看）
 
 ## P1（中优先级：交互不一致 / 反馈缺失）
 
