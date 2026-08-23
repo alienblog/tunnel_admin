@@ -54,6 +54,7 @@ export default function ReplayOverlay({
     setPlaying(false);
   };
 
+  /** 链式调度：任意时刻只挂 1 个 setTimeout（原实现一次创建全部帧的定时器，长会话上千个 pending timer） */
   const play = (from = 0): void => {
     stopPlayback();
     const term = termRef.current;
@@ -62,16 +63,28 @@ export default function ReplayOverlay({
     setTotal(frames.length);
     setProgress(from);
     setPlaying(true);
-    const t0 = frames[from]?.t ?? 0;
-    for (let i = from; i < frames.length; i++) {
-      const delay = Math.max(0, (frames[i].t - t0) / speed);
+    let i = from;
+    let last = frames[from]?.t ?? 0;
+    const scheduleNext = (): void => {
+      if (i >= frames.length) {
+        setPlaying(false);
+        return;
+      }
+      const delay = Math.max(0, (frames[i].t - last) / speed);
       const timer = window.setTimeout(() => {
+        last = frames[i].t;
         term.write(frames[i].data);
         setProgress(i + 1);
-        if (i === frames.length - 1) setPlaying(false);
+        i += 1;
+        if (i >= frames.length) {
+          setPlaying(false);
+          return;
+        }
+        scheduleNext();
       }, delay);
       timersRef.current.push(timer);
-    }
+    };
+    scheduleNext();
   };
 
   const togglePlay = (): void => {

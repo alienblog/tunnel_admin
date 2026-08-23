@@ -38,7 +38,7 @@
 - [x] **UX-26** 右键菜单按实测高度 clamp / 超出底部向上翻转（SideBar.tsx:1017、1453 固定 320/130px 拍脑袋值）
 - [x] **UX-27** 状态栏指标：点击固定详情面板 + “CPU --%”占位 + 终端断开时陈旧数据标注（App.tsx MetricsBar）
 - [x] **UX-28** Toast 数量上限 5-8 条挤掉最旧（store.ts:790-794）
-- [ ] **UX-29** 回放定时器链式调度（ReplayOverlay.tsx:57-75 一次创建全部 setTimeout）
+- [x] **UX-29** 回放定时器链式调度（ReplayOverlay.tsx:57-75 一次创建全部 setTimeout）
 - [ ] **UX-30** 插件安装 .taplugin 进度/忙态提示（PluginsManage.tsx:44-54 仅 disabled）
 - [ ] **UX-31** 401 过期提示（App.tsx onUnauth 静默回登录页；toast/登录页横幅说明会话过期，含未保存内容丢失提示）
 

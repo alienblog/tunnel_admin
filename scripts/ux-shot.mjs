@@ -671,6 +671,27 @@ async function run(args) {
         break;
       }
 
+      case 'replay': {
+        await openTerminal();
+        await runCmd('echo replay-step-1');
+        await runCmd('echo replay-step-2');
+        // 悬停终端左上角出现「⏵ 回放」
+        const xbox = await page.locator('.xterm:visible').first().boundingBox();
+        await page.mouse.move(xbox.x + 40, xbox.y + 12);
+        await page.waitForTimeout(400);
+        await page.locator('button', { hasText: /回放/ }).first().click();
+        await page.waitForTimeout(800);
+        await page.locator('button', { hasText: /播放/ }).first().click();
+        await page.waitForTimeout(2500);
+        const prog = await page.evaluate(() => {
+          const el = document.querySelector('.border-t .flex span');
+          return el ? el.innerText : null;
+        });
+        console.log('progress:', prog);
+        await shot('replay');
+        break;
+      }
+
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);
