@@ -514,6 +514,22 @@ async function run(args) {
         break;
       }
 
+      case 'search-count': {
+        await openTerminal();
+        await page.locator('.xterm:visible').first().click();
+        await page.keyboard.press('Control+Shift+F');
+        await page.waitForTimeout(400);
+        await page.keyboard.type('Documentation', { delay: 8 });
+        await page.waitForTimeout(600);
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(400);
+        await shot('search-count-1');
+        await page.locator('button[title="下一个"]').first().click();
+        await page.waitForTimeout(400);
+        await shot('search-count-2');
+        break;
+      }
+
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);

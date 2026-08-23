@@ -31,7 +31,7 @@
 - [x] **UX-19** 常用快捷键：Ctrl+Tab/Ctrl+PageDown 切换终端 tab、Ctrl+Shift+` 新终端、Ctrl+W 关闭 tab
 - [x] **UX-20** HostForm 文案与行为一致（HostForm.tsx:201“下方可继续填写内联凭据备用”但字段隐藏且不提交）
 - [x] **UX-21** 删除凭据确认文案修正（tabs.tsx CredentialsSettings.remove“回退为内联凭据”与实际必然认证失败不符）
-- [ ] **UX-22** 终端搜索命中计数 n/m（TerminalView.tsx:878-931 仅“已找到/无结果”）
+- [x] **UX-22** 终端搜索命中计数 n/m（TerminalView.tsx:878-931 仅“已找到/无结果”）
 - [ ] **UX-23** 传输管理器：失败任务重试按钮 + 时间带日期 + 已完成显示 100 条（tabs.tsx TransferTab）
 - [ ] **UX-24** 审计日志分页/关键词/主机过滤（tabs.tsx AuditTab 仅 limit 200 + source 单选）
 - [ ] **UX-25** 主机编辑弹窗关闭前确认未保存（SideBar.tsx:394-410 HostForm 无 dirty 跟踪，✕/ESC 直接丢）

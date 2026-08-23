@@ -99,6 +99,42 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchInfo, setSearchInfo] = useState('');
+  const searchIdxRef = useRef(0); // 当前命中序号（1-based）
+
+  /** 统计当前 buffer 内命中数（大小写敏感，与 addon 默认行为一致） */
+  const countMatches = (term: string): number => {
+    const t = termRef.current;
+    if (!t || !term) return 0;
+    let count = 0;
+    const buf = t.buffer.active;
+    for (let i = 0; i < buf.length; i++) {
+      const text = buf.getLine(i)?.translateToString(false) ?? '';
+      let idx = text.indexOf(term);
+      while (idx !== -1) {
+        count++;
+        idx = text.indexOf(term, idx + term.length);
+      }
+    }
+    return count;
+  };
+
+  /** 更新 n/m 命中计数 */
+  const updateSearchInfo = (found: boolean, term: string, dir: 'next' | 'prev'): void => {
+    if (!term) {
+      searchIdxRef.current = 0;
+      setSearchInfo('');
+      return;
+    }
+    const m = countMatches(term);
+    if (!found || m === 0) {
+      searchIdxRef.current = 0;
+      setSearchInfo('0/' + m);
+      return;
+    }
+    if (dir === 'next') searchIdxRef.current = (searchIdxRef.current % m) + 1;
+    else searchIdxRef.current = searchIdxRef.current - 1 < 1 ? m : searchIdxRef.current - 1;
+    setSearchInfo(`${searchIdxRef.current}/${m}`);
+  };
   const themeName = useStore((s) => s.terminalTheme);
   // 录制缓冲（帧：相对时间戳 + 数据，cap 10000）
   const recordingRef = useRef<Array<{ t: number; data: string }>>([]);
@@ -903,9 +939,10 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
             placeholder="搜索…"
             onChange={(e) => {
               setSearchTerm(e.target.value);
+              searchIdxRef.current = 0; // 词变了，命中集重算
               if (e.target.value) {
                 const found = searchAddonRef.current?.findNext(e.target.value) ?? false;
-                setSearchInfo(found ? '已找到' : '无结果');
+                updateSearchInfo(found, e.target.value, 'next');
               } else {
                 setSearchInfo('');
               }
@@ -913,7 +950,7 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 const found = searchAddonRef.current?.findNext(searchTerm) ?? false;
-                setSearchInfo(found ? '已找到' : '无结果');
+                updateSearchInfo(found, searchTerm, 'next');
               }
               if (e.key === 'Escape') setSearchOpen(false);
             }}
@@ -923,7 +960,7 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
             title="上一个"
             onClick={() => {
               const found = searchAddonRef.current?.findPrevious(searchTerm) ?? false;
-              setSearchInfo(found ? '已找到' : '无结果');
+              updateSearchInfo(found, searchTerm, 'prev');
             }}
             className="rounded-sm px-1.5 text-[#858585] hover:bg-[#3a3d41] hover:text-white"
           >
@@ -933,7 +970,7 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
             title="下一个"
             onClick={() => {
               const found = searchAddonRef.current?.findNext(searchTerm) ?? false;
-              setSearchInfo(found ? '已找到' : '无结果');
+              updateSearchInfo(found, searchTerm, 'next');
             }}
             className="rounded-sm px-1.5 text-[#858585] hover:bg-[#3a3d41] hover:text-white"
           >
