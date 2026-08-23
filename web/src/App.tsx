@@ -231,6 +231,16 @@ function MetricsBar() {
   const histRef = useRef<Record<number, { cpu: number[]; mem: number[]; rx: number[]; tx: number[] }>>({});
   const alertedRef = useRef<Record<string, boolean>>({});
   const [hist, setHist] = useState<{ cpu: number[]; mem: number[]; rx: number[]; tx: number[] } | null>(null);
+  // 面板钉住（悬停之外的持久展示）+ 5s tick 刷新「数据过期」判定
+  const [pinned, setPinned] = useState(false);
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setTick((n) => n + 1), 5000);
+    return () => clearInterval(id);
+  }, []);
+  useEffect(() => {
+    setPinned(false); // 切换主机时取消钉住
+  }, [activeHostName]);
 
   useEffect(() => {
     const poll = async (): Promise<void> => {
@@ -312,6 +322,7 @@ function MetricsBar() {
   }, [activeTabId, activeHostId]);
 
   if (!activeHostName || !metrics) return null;
+  const stale = Date.now() - metrics.ts > 10000; // 10s 未采到新数据（终端关闭/页面隐藏/断连）
   const memPct = metrics.mem.total > 0 ? Math.round((metrics.mem.used / metrics.mem.total) * 100) : 0;
   const diskTotal = metrics.disks.reduce((a, d) => a + d.total, 0);
   const diskUsed = metrics.disks.reduce((a, d) => a + d.used, 0);
@@ -324,11 +335,33 @@ function MetricsBar() {
       <span className="opacity-90">MEM {memPct}%</span>
       <span className="opacity-90">DISK {diskPct}%</span>
       <span className="opacity-90">↓{fmtRate(metrics.net.rxRate)} ↑{fmtRate(metrics.net.txRate)}</span>
-      {/* 悬停详情 */}
-      <div className="pointer-events-none absolute bottom-7 left-0 z-50 hidden w-72 rounded-sm border border-[#3c3c3c] bg-[#252526] p-3 text-[12px] shadow-2xl group-hover:block">
-        <div className="mb-2 font-medium text-[#cccccc]">
-          {activeHostName}
+      {stale && (
+        <span
+          className="rounded-sm bg-[#cca700] px-1 text-[10px] font-medium text-black"
+          title="10 秒未采到新指标（终端已关闭、页面在后台或服务断连），以下为上次数据"
+        >
+          数据过期
+        </span>
+      )}
+      {/* 悬停/钉住详情 */}
+      <div
+        className={`${
+          pinned
+            ? 'pointer-events-auto block'
+            : 'pointer-events-none hidden group-hover:pointer-events-auto group-hover:block'
+        } absolute bottom-7 left-0 z-50 w-72 rounded-sm border border-[#3c3c3c] bg-[#252526] p-3 text-[12px] shadow-2xl`}
+      >
+        <div className="mb-2 flex items-center font-medium text-[#cccccc]">
+          <span>{activeHostName}</span>
           <span className="ml-2 text-[10px] text-[#5a5a5a]">{metrics.cores} 核</span>
+          {stale && <span className="ml-2 text-[10px] font-normal text-[#cca700]">（数据过期）</span>}
+          <button
+            onClick={() => setPinned((p) => !p)}
+            title={pinned ? '取消钉住（恢复悬停显示）' : '钉住面板（持续显示）'}
+            className="ml-auto rounded-sm px-1 text-[11px] text-[#858585] hover:bg-[#3a3d41] hover:text-white"
+          >
+            📌
+          </button>
         </div>
         <div className="mb-1 flex justify-between text-[#858585]">
           <span>CPU</span>

@@ -634,6 +634,25 @@ async function run(args) {
         break;
       }
 
+      case 'metrics-pin': {
+        await openTerminal();
+        await page.waitForTimeout(4500); // 等首轮指标
+        const mspan = page.locator('div.group.relative span.font-medium').first();
+        await mspan.hover();
+        await page.waitForTimeout(500);
+        await page.locator('button[title="钉住面板（持续显示）"]').click();
+        await page.mouse.move(760, 400); // 移开鼠标，钉住后面板应仍在
+        await page.waitForTimeout(500);
+        await shot('metrics-pin');
+        // shell 退出（status=closed）→ 轮询跳过 → 10s 后出现「数据过期」
+        await page.locator('.xterm:visible').first().click();
+        await page.keyboard.type('exit', { delay: 10 });
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(13000);
+        await shot('metrics-stale');
+        break;
+      }
+
       case 'settings':
         await nav('设置');
         await page.waitForTimeout(600);

@@ -36,7 +36,7 @@
 - [x] **UX-24** 审计日志分页/关键词/主机过滤（tabs.tsx AuditTab 仅 limit 200 + source 单选）
 - [x] **UX-25** 主机编辑弹窗关闭前确认未保存（SideBar.tsx:394-410 HostForm 无 dirty 跟踪，✕/ESC 直接丢）
 - [x] **UX-26** 右键菜单按实测高度 clamp / 超出底部向上翻转（SideBar.tsx:1017、1453 固定 320/130px 拍脑袋值）
-- [ ] **UX-27** 状态栏指标：点击固定详情面板 + “CPU --%”占位 + 终端断开时陈旧数据标注（App.tsx MetricsBar）
+- [x] **UX-27** 状态栏指标：点击固定详情面板 + “CPU --%”占位 + 终端断开时陈旧数据标注（App.tsx MetricsBar）
 - [ ] **UX-28** Toast 数量上限 5-8 条挤掉最旧（store.ts:790-794）
 - [ ] **UX-29** 回放定时器链式调度（ReplayOverlay.tsx:57-75 一次创建全部 setTimeout）
 - [ ] **UX-30** 插件安装 .taplugin 进度/忙态提示（PluginsManage.tsx:44-54 仅 disabled）
