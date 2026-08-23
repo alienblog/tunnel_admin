@@ -1,0 +1,58 @@
+# UI/UX 任务清单（2026-08 前端审查）
+
+> 来源：web/src 全量 UI/UX 审查（39 项）。按 P0 → P1 → P2 顺序执行。
+> 验收：每项完成后 `npm run build -w web`（含 tsc 类型检查）必须通过；
+> 涉及交互/布局的用 `node scripts/ux-shot.mjs <场景>` 截图并视觉核对；通过后单独 git 提交。
+> 全部完成后 push origin/master。
+
+## P0（高优先级：日常使用受阻 / 数据丢失风险）
+
+- [ ] **UX-01** 终端搜索快捷键 Ctrl+F → Ctrl+Shift+F（TerminalView.tsx:372 拦截 \x06 破坏 readline 前进键且冲突浏览器查找；在 attachCustomKeyEventHandler 中处理并 preventDefault，onData 不再拦截 \x06；同步 README）
+- [ ] **UX-02** 多行粘贴确认改页内确认条（TerminalView.tsx:493 原生 window.confirm：阻塞、Electron 焦点丢失；改页内确认条 + “不再询问”持久化到 localStorage）
+- [ ] **UX-03** 幽灵补全错位修复（TerminalView.tsx:402-482：Ctrl+A/左移后 ghost 不清除，右键会把 suffix 插到行中间；仅当光标在行尾/补全前缀末尾时显示 ghost，光标移动即清除）
+- [ ] **UX-04** 删除补全下拉浮层死代码（requestCompletion(true) 无调用点，浮层永不可达；清理 force 分支/completion 状态/浮层 JSX/矛盾注释；Tab 保持直发 shell readline 行为不变）
+- [ ] **UX-05** Toast 增加 title 字段（App.tsx:599 标题写死“命令完成”，但连接断开/阈值告警等场景不符；store Toast 加可选 title，缺省“命令完成”，更新各 pushToast 调用点）
+- [ ] **UX-06** 编辑器 Ctrl+S 改 CodeMirror keymap（tabs.tsx:85-93 window 级监听 + 内容池隐藏 tab 常驻 → 任意位置 Ctrl+S 保存远程文件；FileEditor 加 onSave prop + Mod-s keymap，移除 window 监听）
+- [ ] **UX-07** 编辑器未保存保护（重载按钮 dirty 时确认；关闭 editor tab 确认（外层组 + 右栏两处入口，store 加 confirmCloseOuterTab）；App 级 beforeunload 守卫）
+- [ ] **UX-08** 编辑器大小显示不再每键 new Blob（tabs.tsx:166 5MB 文件每键 MB 级拷贝；改 300ms 防抖计算）
+- [ ] **UX-09** SFTP 预览抽屉动态定位（SideBar.tsx:1138 left-48 写死与侧边栏宽度 200-800 不匹配；按 store.sidebarWidth 定位）
+- [ ] **UX-10** 审批弹窗（ApprovalModal.tsx:9 默认勾选“始终信任”：command 类型默认不勾选并改写文案；增加 60s 超时倒计时；多待审批可切换查看）
+
+## P1（中优先级：交互不一致 / 反馈缺失）
+
+- [ ] **UX-11** SFTP 新建/重命名页内化 + 文件名校验（prompt() 3 处 SideBar.tsx:614/626/638，无校验、输入 / 静默嵌套；树内联输入行或模态输入，校验非法字符并提示）
+- [ ] **UX-12** SFTP alert() 统一改 toast（约 10 处 SideBar.tsx）
+- [ ] **UX-13** SFTP 拖拽落点与工具栏一致（drop 跟随悬停目录、空白回退选中目录，而非固定树根 SideBar.tsx:973-996）
+- [ ] **UX-14** opTarget 选中文件时回退文件父目录（SideBar.tsx:564-572 现回退树根）
+- [ ] **UX-15** ws 断连全局状态指示（状态栏加 连接中断/重连中/已恢复 指示项，ws.ts 暴露状态）
+- [ ] **UX-16** 指标轮询 visibilitychange 暂停 + 跳过 closed 终端（App.tsx:273-297）
+- [ ] **UX-17** 右键粘贴失败 toast（TerminalView.tsx:832-840 clipboard.readText 被拒静默；提示改用 Ctrl+V）
+- [ ] **UX-18** TUI 滚轮方向键节流 30-50ms（TerminalView.tsx:320-331 触控板连发）
+- [ ] **UX-19** 常用快捷键：Ctrl+Tab/Ctrl+PageDown 切换终端 tab、Ctrl+Shift+` 新终端、Ctrl+W 关闭 tab
+- [ ] **UX-20** HostForm 文案与行为一致（HostForm.tsx:201“下方可继续填写内联凭据备用”但字段隐藏且不提交）
+- [ ] **UX-21** 删除凭据确认文案修正（tabs.tsx CredentialsSettings.remove“回退为内联凭据”与实际必然认证失败不符）
+- [ ] **UX-22** 终端搜索命中计数 n/m（TerminalView.tsx:878-931 仅“已找到/无结果”）
+- [ ] **UX-23** 传输管理器：失败任务重试按钮 + 时间带日期 + 已完成显示 100 条（tabs.tsx TransferTab）
+- [ ] **UX-24** 审计日志分页/关键词/主机过滤（tabs.tsx AuditTab 仅 limit 200 + source 单选）
+- [ ] **UX-25** 主机编辑弹窗关闭前确认未保存（SideBar.tsx:394-410 HostForm 无 dirty 跟踪，✕/ESC 直接丢）
+- [ ] **UX-26** 右键菜单按实测高度 clamp / 超出底部向上翻转（SideBar.tsx:1017、1453 固定 320/130px 拍脑袋值）
+- [ ] **UX-27** 状态栏指标：点击固定详情面板 + “CPU --%”占位 + 终端断开时陈旧数据标注（App.tsx MetricsBar）
+- [ ] **UX-28** Toast 数量上限 5-8 条挤掉最旧（store.ts:790-794）
+- [ ] **UX-29** 回放定时器链式调度（ReplayOverlay.tsx:57-75 一次创建全部 setTimeout）
+- [ ] **UX-30** 插件安装 .taplugin 进度/忙态提示（PluginsManage.tsx:44-54 仅 disabled）
+- [ ] **UX-31** 401 过期提示（App.tsx onUnauth 静默回登录页；toast/登录页横幅说明会话过期，含未保存内容丢失提示）
+
+## P2（低优先级 / 打磨）
+
+- [ ] **UX-32** “⚡ 快速终端”命名与 title 修正（SideBar.tsx:269-276 打开第一台主机，名称不传达语义）
+- [ ] **UX-33** trusted ● 绿点 tooltip 说明（HostRow/HostsSideBar 无解释）
+- [ ] **UX-34** emoji 图标统一为 SVG（活动栏已 SVG，✎ × ⚡ 🗑 📋 等 30+ 处跨平台渲染不一致；建统一 icon 组件）
+- [ ] **UX-35** ErrorBoundary 增加“重新加载页面”按钮（ErrorBoundary.tsx:18-22 仅清 state 会循环崩溃）
+- [ ] **UX-36** TransferTab 无进行中任务时停 tick（tabs.tsx:1057 每秒空转）
+- [ ] **UX-37** 空工作区提示加“展开侧边栏”按钮（OuterLayout.tsx:294 侧边栏收起时无路可走）
+- [ ] **UX-38** 登录成功不再整页 reload（Login.tsx:15 直接初始化应用）
+- [ ] **UX-39** 主机行操作入口统一（终端视图悬停仅编辑、主机视图有编辑+删除；统一为 编辑/克隆/删除 悬停按钮）
+
+## 完成记录
+
+（每完成一项追加：UX-xx — 提交号 — 验证方式）
