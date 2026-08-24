@@ -1102,12 +1102,14 @@ export function TransferTab() {
     if (h < 24) return `${h} 小时前`;
     return `${Math.floor(h / 24)} 天前`;
   };
-  // 每秒刷新：进行中任务的平均速度实时更新
+  // 每秒刷新：进行中任务的平均速度/相对时间实时刷新；无进行中任务时停 tick（避免空转）
+  const hasRunning = transfers.some((t) => t.status === 'running');
   const [, setTick] = useState(0);
   useEffect(() => {
+    if (!hasRunning) return;
     const id = setInterval(() => setTick((n) => n + 1), 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [hasRunning]);
   const now = Date.now();
   const running = transfers.filter((t) => t.status === 'running');
   const done = transfers.filter((t) => t.status === 'done').slice(-100).reverse();

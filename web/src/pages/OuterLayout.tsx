@@ -233,6 +233,9 @@ export default function OuterWorkspace() {
   const outerDragId = useStore((s) => s.outerDragId);
   const moveOuterTab = useStore((s) => s.moveOuterTab);
   const setRightDock = useStore((s) => s.setRightDock);
+  const sidebarCollapsed = useStore((s) => s.sidebarCollapsed);
+  const setSidebarCollapsed = useStore((s) => s.setSidebarCollapsed);
+  const setView = useStore((s) => s.setView);
   const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
 
@@ -295,6 +298,18 @@ export default function OuterWorkspace() {
         <div className="flex h-full flex-col items-center justify-center gap-2 text-[#5a5a5a]">
           <IcKeyboard className="h-10 w-10" />
           <div>从左侧主机列表选择主机打开终端</div>
+          {/* 侧边栏收起时空工作区无路可走：就地提供展开入口 */}
+          {sidebarCollapsed && (
+            <button
+              onClick={() => {
+                setSidebarCollapsed(false);
+                setView('hosts');
+              }}
+              className="mt-1 rounded-sm border border-[#3c3c3c] px-3 py-1 text-[12px] text-[#cccccc] hover:bg-[#3a3d41]"
+            >
+              展开侧边栏
+            </button>
+          )}
         </div>
       )}
       {/* 内容池：所有外层 tab 保持挂载（工具页状态/编辑器内容不因切换丢失），非活动隐藏 */}
