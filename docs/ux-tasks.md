@@ -47,7 +47,7 @@
 - [x] **UX-32** “⚡ 快速终端”命名与 title 修正（SideBar.tsx:269-276 打开第一台主机，名称不传达语义）
 - [x] **UX-33** trusted ● 绿点 tooltip 说明（HostRow/HostsSideBar 无解释）
 - [x] **UX-34** emoji 图标统一为 SVG（新建 components/icons.tsx 37 个 16×16 SVG 图标，替换 SideBar/tabs/Terminals/TerminalView/OuterLayout/ReplayOverlay/App/PluginsManage/HostForm 中全部 30+ emoji 与符号图标（✎ ✕ ⚡ 🗑 📋 🤖 🔒 🔑 📂 🖥 🚫 🗜 🔗 📥 📌 📈 👁 🎲 ⌨ ⏳ ⬆⬇ ↻ ✓✗⚠ ⏵⏸ ⇱ ⧉ ⤵ × 等）；树形展开三角改 SVG、section/设置导航图标参数改 ReactNode、toast 图标改组件；纯文本箭头（↑↓→‹›）与状态圆点 ● 保留）
-- [ ] **UX-35** ErrorBoundary 增加“重新加载页面”按钮（ErrorBoundary.tsx:18-22 仅清 state 会循环崩溃）
+- [x] **UX-35** ErrorBoundary 增加“重新加载页面”按钮（确定性崩溃时“重试”仅清 state 会循环崩溃；“重新加载页面”= window.location.reload() 作主按钮兜底，“重试”降为次按钮）
 - [ ] **UX-36** TransferTab 无进行中任务时停 tick（tabs.tsx:1057 每秒空转）
 - [ ] **UX-37** 空工作区提示加“展开侧边栏”按钮（OuterLayout.tsx:294 侧边栏收起时无路可走）
 - [ ] **UX-38** 登录成功不再整页 reload（Login.tsx:15 直接初始化应用）
@@ -57,4 +57,5 @@
 
 （每完成一项追加：UX-xx — 提交号 — 验证方式）
 
+- UX-35 — 见提交历史（UX-35） — 临时给 ErrorBoundary 挂必抛异常的 child 视觉验证：错误面板 + 双按钮渲染正常；点“重试”对确定性崩溃确实再次进入错误态（循环成立），验证“重新加载页面”兜底必要
 - UX-34 — 见提交历史（UX-34） — `npm run build -w web` 通过；ux-shot 场景 home/hosts/settings/sftp/transfer/terminal/host-modal/quick-connect/ctx-flip 截图核对（2x 放大确认侧边栏 section 图标、SFTP 工具栏/右键菜单 13 图标、主机右键 3 图标、设置导航 7 图标、空态图标、tab 关闭 × 均为 SVG 且对齐）
