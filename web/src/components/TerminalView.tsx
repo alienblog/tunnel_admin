@@ -9,6 +9,7 @@ import { api } from '../api';
 import { getDesktop } from '../desktop';
 import { ws, type ClientMsg } from '../ws';
 import { useStore, type Rect, type TerminalTab } from '../store';
+import { IcClose, IcPlay, IcTerminal, IcWarn } from './icons';
 
 
 interface CompletionItem {
@@ -860,7 +861,7 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
       {/* 多行粘贴确认条（页内，替代原生 window.confirm：不阻塞、关闭后不丢焦点；top-7 避开连接徽标） */}
       {pastePending !== null && (
         <div className="absolute inset-x-0 top-7 z-20 flex items-center gap-2 border border-[#cca700]/60 bg-[#3b3b1d]/95 px-3 py-1.5 text-[12px] shadow-xl backdrop-blur">
-          <span className="shrink-0 text-[#cca700]">⚠</span>
+          <IcWarn className="h-3.5 w-3.5 shrink-0 text-[#cca700]" />
           <span className="min-w-0 flex-1 truncate text-[#cccccc]">
             检测到多行粘贴（{pastePending.length} 字符），发送到终端？
           </span>
@@ -918,16 +919,16 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
         <button
           title="回放本次会话"
           onClick={() => setReplayOpen(true)}
-          className="rounded-sm border border-[#3c3c3c] bg-[#252526]/90 px-1.5 py-0.5 text-[10px] text-[#858585] hover:text-white"
+          className="flex items-center gap-1 rounded-sm border border-[#3c3c3c] bg-[#252526]/90 px-1.5 py-0.5 text-[10px] text-[#858585] hover:text-white"
         >
-          ⏵ 回放
+          <IcPlay className="h-2.5 w-2.5" /> 回放
         </button>
         <button
           title="清屏（Ctrl+Shift+K）：清除视口与历史缓冲，不发送命令给 shell"
           onClick={() => termRef.current?.clear()}
-          className="rounded-sm border border-[#3c3c3c] bg-[#252526]/90 px-1.5 py-0.5 text-[10px] text-[#858585] hover:text-white"
+          className="flex items-center gap-1 rounded-sm border border-[#3c3c3c] bg-[#252526]/90 px-1.5 py-0.5 text-[10px] text-[#858585] hover:text-white"
         >
-          ␡ 清屏
+          <IcTerminal className="h-2.5 w-2.5" /> 清屏
         </button>
       </div>
       {/* 搜索浮层 */}
@@ -982,7 +983,7 @@ function TerminalViewInner({ tab, rect }: { tab: TerminalTab; rect: Rect | null 
             onClick={() => setSearchOpen(false)}
             className="rounded-sm px-1.5 text-[#858585] hover:bg-[#3a3d41] hover:text-white"
           >
-            ×
+            <IcClose className="h-3 w-3" />
           </button>
         </div>
       )}

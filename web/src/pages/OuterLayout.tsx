@@ -14,6 +14,7 @@ import { HostWorkspace } from './Terminals';
 import { AuditTab, EditorTab, SettingsTab, TransferTab } from './tabs';
 import PluginPage from './PluginPage';
 import PluginsManage from './PluginsManage';
+import { IcClose, IcKeyboard } from '../components/icons';
 
 /**
  * 第一层工作区（VSCode 编辑器组模型）：
@@ -149,7 +150,7 @@ function OuterGroupPanel({ node }: { node: Extract<LayoutNode, { type: 'group' }
                 title="关闭"
                 className="rounded-sm px-1 text-[#969696] hover:bg-[#3a3d41] hover:text-white"
               >
-                ×
+                <IcClose className="h-3.5 w-3.5" />
               </button>
             </div>
           );
@@ -292,7 +293,7 @@ export default function OuterWorkspace() {
         <OuterLayoutView node={outerLayout} />
       ) : (
         <div className="flex h-full flex-col items-center justify-center gap-2 text-[#5a5a5a]">
-          <div className="text-4xl">⌨️</div>
+          <IcKeyboard className="h-10 w-10" />
           <div>从左侧主机列表选择主机打开终端</div>
         </div>
       )}

@@ -13,6 +13,7 @@ import {
 import TerminalView from '../components/TerminalView';
 import { dropIndicatorStyle, useDropTarget } from '../components/useDropTarget';
 import OuterWorkspace, { OuterTabContent, OuterTabIcon, outerLabel } from './OuterLayout';
+import { IcArrowReturn, IcCheck, IcClose, IcRobot, IcWarn } from '../components/icons';
 
 /**
  * 双层工作区（VSCode 编辑器组模型）：
@@ -66,11 +67,11 @@ function InnerTab({ tabId, groupId }: { tabId: string; groupId: string }) {
                 : 'animate-pulse bg-[#cca700]'
         }`}
       />
-      {tab.kind === 'agent' && <span className="text-[#4fc1ff]">🤖</span>}
+      {tab.kind === 'agent' && <IcRobot className="h-3.5 w-3.5 shrink-0 text-[#4fc1ff]" />}
       <span className="max-w-28 truncate">{label}</span>
-      {tab.notify === 'error' && <span className="animate-pulse text-[#f14c4c]">✗</span>}
-      {tab.notify === 'warning' && <span className="animate-pulse text-[#cca700]">⚠</span>}
-      {tab.notify === 'success' && <span className="animate-pulse text-[#4ec9b0]">✓</span>}
+      {tab.notify === 'error' && <span className="animate-pulse"><IcClose className="h-3 w-3 text-[#f14c4c]" /></span>}
+      {tab.notify === 'warning' && <span className="animate-pulse"><IcWarn className="h-3 w-3 text-[#cca700]" /></span>}
+      {tab.notify === 'success' && <span className="animate-pulse"><IcCheck className="h-3 w-3 text-[#4ec9b0]" /></span>}
       {tab.ended && <span className="text-[10px] text-[#6a6a6a]">已结束</span>}
       <button
         onClick={(e) => {
@@ -81,7 +82,7 @@ function InnerTab({ tabId, groupId }: { tabId: string; groupId: string }) {
         title="关闭"
         className="rounded-sm px-1 text-[#969696] hover:bg-[#3a3d41] hover:text-white"
       >
-        ×
+        <IcClose className="h-3.5 w-3.5" />
       </button>
     </div>
   );
@@ -371,7 +372,7 @@ export default function Terminals() {
                   }}
                   className="rounded-sm px-1 text-[#858585] hover:bg-[#3a3d41] hover:text-white"
                 >
-                  ⇱
+                  <IcArrowReturn className="h-3.5 w-3.5" />
                 </button>
                 <button
                   title="关闭"
@@ -382,7 +383,7 @@ export default function Terminals() {
                   }}
                   className="rounded-sm px-1 text-[#858585] hover:bg-[#f14c4c]/20 hover:text-[#f14c4c]"
                 >
-                  ×
+                  <IcClose className="h-3.5 w-3.5" />
                 </button>
               </>
             )}

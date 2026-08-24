@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { api } from '../api';
 import { useStore } from '../store';
 import type { PluginInfo } from '../store';
+import { IcClock } from '../components/icons';
 
 /**
  * 插件管理页：已安装/开发目录插件列表、安装 .taplugin 包、启用/禁用/卸载、开发目录管理。
@@ -81,7 +82,10 @@ export default function PluginsManage() {
             disabled={busy}
             className="rounded-sm border border-[#3c3c3c] bg-[#2d2d2d] px-3 py-1.5 text-sm text-[#cccccc] hover:bg-[#3a3a3a] disabled:opacity-50"
           >
-            {installing ? `⏳ 正在安装 ${installing}…` : busy ? '⏳ 处理中…' : '安装 .taplugin…'}
+            <span className="flex items-center gap-1.5">
+              {(installing || busy) && <IcClock className="h-3.5 w-3.5 shrink-0" />}
+              {installing ? `正在安装 ${installing}…` : busy ? '处理中…' : '安装 .taplugin…'}
+            </span>
           </button>
           <button
             onClick={() => void act(() => api('/api/plugins/reload', { method: 'POST' }), '已重新加载插件')}

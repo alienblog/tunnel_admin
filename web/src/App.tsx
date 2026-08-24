@@ -7,6 +7,7 @@ import SideBar from './components/SideBar';
 import Login from './pages/Login';
 import Terminals from './pages/Terminals';
 import ApprovalModal from './components/ApprovalModal';
+import { IcCheck, IcClose, IcPin, IcRobot, IcWarn } from './components/icons';
 
 const NAV: Array<{ view: View; label: string; icon: string; iconPath?: string }> = [
   { view: 'terminals', label: '终端', icon: 'terminal' },
@@ -358,9 +359,9 @@ function MetricsBar() {
           <button
             onClick={() => setPinned((p) => !p)}
             title={pinned ? '取消钉住（恢复悬停显示）' : '钉住面板（持续显示）'}
-            className="ml-auto rounded-sm px-1 text-[11px] text-[#858585] hover:bg-[#3a3d41] hover:text-white"
+            className="ml-auto rounded-sm px-1 text-[#858585] hover:bg-[#3a3d41] hover:text-white"
           >
-            📌
+            <IcPin className="h-3.5 w-3.5" />
           </button>
         </div>
         <div className="mb-1 flex justify-between text-[#858585]">
@@ -456,14 +457,18 @@ function StatusBar() {
 
   return (
     <div className="flex h-6 shrink-0 items-center gap-4 bg-[#007acc] px-3 text-[12px] text-white">
-      <span className="whitespace-nowrap">🤖 agent 会话 {mcpCount}</span>
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+        <IcRobot className="h-3.5 w-3.5" /> agent 会话 {mcpCount}
+      </span>
       <span className="whitespace-nowrap">终端 {tabCount}</span>
       {wsStatus === 'reconnecting' && (
         <span
           className="whitespace-nowrap rounded-sm bg-[#cca700] px-1.5 py-px text-[11px] font-medium text-black"
           title="与服务的 WebSocket 已断开，正在自动重连；期间的终端输入与事件可能丢失"
         >
-          ⚠ 连接中断 · 重连中…
+          <span className="flex items-center gap-1">
+            <IcWarn className="h-3 w-3" /> 连接中断 · 重连中…
+          </span>
         </span>
       )}
       <span className="hidden whitespace-nowrap sm:inline">{label}</span>
@@ -726,7 +731,11 @@ function ToastStack() {
     warning: 'border-[#cca700]/60 text-[#cca700]',
     error: 'border-[#f14c4c]/60 text-[#f14c4c]',
   };
-  const icons: Record<Toast['kind'], string> = { success: '✓', warning: '⚠', error: '✗' };
+  const icons: Record<Toast['kind'], React.ReactNode> = {
+    success: <IcCheck className="h-3.5 w-3.5" />,
+    warning: <IcWarn className="h-3.5 w-3.5" />,
+    error: <IcClose className="h-3.5 w-3.5" />,
+  };
   return (
     <div
       data-testid="toast-stack"
@@ -738,8 +747,9 @@ function ToastStack() {
           onClick={() => removeToast(t.id)}
           className={`pointer-events-auto rounded-sm border bg-[#252526]/95 px-4 py-2.5 text-left text-sm shadow-xl backdrop-blur ${styles[t.kind]}`}
         >
-          <div className="font-medium">
-            {icons[t.kind]} {t.hostName} · {t.title ?? '命令完成'}
+          <div className="flex items-center gap-1.5 font-medium">
+            {icons[t.kind]}
+            <span>{t.hostName} · {t.title ?? '命令完成'}</span>
           </div>
           <div className="mt-0.5 text-xs text-[#858585]">{t.text}</div>
         </button>

@@ -4,6 +4,7 @@ import '@xterm/xterm/css/xterm.css';
 import { THEMES } from '../themes';
 import { useStore } from '../store';
 import { THEME_NAMES } from '../themes';
+import { IcClose, IcPause, IcPlay } from './icons';
 
 interface ReplayFrame {
   t: number;
@@ -102,14 +103,18 @@ export default function ReplayOverlay({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 border-b border-[#252526] bg-[#252526] px-3 py-1.5">
-          <span className="text-[12px] font-medium text-[#cccccc]">⏵ 回放：{hostName}</span>
+          <span className="flex items-center gap-1.5 text-[12px] font-medium text-[#cccccc]">
+            <IcPlay className="h-3 w-3" /> 回放：{hostName}
+          </span>
           <span className="text-[10px] text-[#5a5a5a]">{frames.length} 帧</span>
           <div className="flex-1" />
           <button
             onClick={togglePlay}
             className="rounded-sm bg-[#0e639c] px-2.5 py-0.5 text-[11px] text-white hover:bg-[#1177bb]"
           >
-            {playing ? '⏸ 暂停' : '⏵ 播放'}
+            <span className="flex items-center gap-1">
+              {playing ? <IcPause className="h-3 w-3" /> : <IcPlay className="h-3 w-3" />} {playing ? '暂停' : '播放'}
+            </span>
           </button>
           <select
             value={speed}
@@ -129,7 +134,7 @@ export default function ReplayOverlay({
             onClick={onClose}
             className="rounded-sm px-2 text-[#858585] hover:bg-[#3a3d41] hover:text-white"
           >
-            ×
+            <IcClose className="h-3.5 w-3.5" />
           </button>
         </div>
         <div className="relative min-h-0 flex-1 p-1">

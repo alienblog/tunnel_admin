@@ -5,6 +5,27 @@ import FileEditor from '../components/FileEditor';
 import { THEME_NAMES } from '../themes';
 import { getDesktop, type DownloadPrefs } from '../desktop';
 import { downloadWithProgress } from '../transfer';
+import {
+  IcBan,
+  IcBolt,
+  IcChart,
+  IcClose,
+  IcCopy,
+  IcDice,
+  IcDownload,
+  IcEdit,
+  IcFolder,
+  IcFolderOpen,
+  IcInbox,
+  IcKey,
+  IcKeyboard,
+  IcLock,
+  IcRefresh,
+  IcRobot,
+  IcTrash,
+  IcUpload,
+  IcWarn,
+} from '../components/icons';
 
 /** 外层工具 tab：文件编辑器 / 设置 / 传输管理器 / 审计 */
 
@@ -111,7 +132,7 @@ export function EditorTab({ tab }: { tab: Extract<OuterTab, { kind: 'editor' }> 
             title="重新加载"
             className="rounded-sm px-1.5 py-0.5 text-[#858585] hover:bg-[#3a3d41] hover:text-white"
           >
-            ↻
+            <IcRefresh className="h-3.5 w-3.5" />
           </button>
           <button
             onClick={() => void save()}
@@ -130,7 +151,7 @@ export function EditorTab({ tab }: { tab: Extract<OuterTab, { kind: 'editor' }> 
             title="关闭"
             className="rounded-sm px-1.5 py-0.5 text-[#858585] hover:bg-[#f14c4c]/20 hover:text-[#f14c4c]"
           >
-            ×
+            <IcClose className="h-3.5 w-3.5" />
           </button>
         </span>
       </div>
@@ -141,7 +162,7 @@ export function EditorTab({ tab }: { tab: Extract<OuterTab, { kind: 'editor' }> 
           <div className="flex h-full items-center justify-center text-[#5a5a5a]">加载中…</div>
         ) : binary ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-[#5a5a5a]">
-            <div className="text-3xl">🚫</div>
+            <IcBan className="h-9 w-9" />
             <div>二进制文件无法编辑</div>
             <div className="font-mono text-[11px]">{tab.path}</div>
           </div>
@@ -291,7 +312,7 @@ function QuickCommands() {
               onClick={() => setQuickCommands(quickCommands.filter((_, j) => j !== i))}
               className="hidden rounded px-1 text-[#858585] hover:bg-[#f14c4c]/20 hover:text-[#f14c4c] group-hover:inline"
             >
-              ×
+              <IcClose className="h-3 w-3" />
             </button>
           </div>
         ))}
@@ -465,7 +486,13 @@ function McpSettings() {
             disabled={copying}
             className="rounded-sm bg-[#0e639c] px-2.5 py-1 text-[12px] font-medium text-white hover:bg-[#1177bb] disabled:opacity-60"
           >
-            {copying ? '获取中…' : '📋 复制提示词'}
+            {copying ? (
+              '获取中…'
+            ) : (
+              <span className="flex items-center gap-1">
+                <IcCopy className="h-3 w-3" /> 复制提示词
+              </span>
+            )}
           </button>
         </div>
         <div className="text-[11px] leading-relaxed text-[#5a5a5a]">
@@ -490,7 +517,7 @@ function McpSettings() {
             onClick={() => setMcpPortInput(String(10000 + Math.floor(Math.random() * 50000)))}
             className="rounded-sm border border-[#3c3c3c] px-2 py-1 text-[11px] text-[#cccccc] hover:bg-[#2a2d2e]"
           >
-            🎲 随机
+            <span className="flex items-center gap-1"><IcDice className="h-3 w-3" /> 随机</span>
           </button>
           <button
             title="保存并应用端口"
@@ -568,7 +595,7 @@ function McpSettings() {
                 className="hidden shrink-0 rounded px-1 text-[#858585] hover:bg-[#f14c4c]/20 hover:text-[#f14c4c] group-hover:block"
                 onClick={() => void revoke(t)}
               >
-                ×
+                <IcClose className="h-3 w-3" />
               </button>
             </div>
           ))}
@@ -611,9 +638,7 @@ function McpSettings() {
         <div className="flex flex-col gap-1">
           {rules.map((r) => (
             <div key={r.id} className="group flex items-center gap-1.5 rounded-sm px-2 py-[3px] text-[11px] hover:bg-[#2a2d2e]">
-              <span className={r.action === 'block' ? 'shrink-0 text-[#f14c4c]' : 'shrink-0 text-[#cca700]'}>
-                {r.action === 'block' ? '⛔' : '⚠'}
-              </span>
+              {r.action === 'block' ? <IcBan className="h-3.5 w-3.5 shrink-0 text-[#f14c4c]" /> : <IcWarn className="h-3.5 w-3.5 shrink-0 text-[#cca700]" />}
               <span className="min-w-0 flex-1 truncate font-mono text-[#9cdcfe]">{r.pattern}</span>
               <span className="hidden shrink-0 text-[#5a5a5a] group-hover:inline">{r.note}</span>
               <button
@@ -621,7 +646,7 @@ function McpSettings() {
                 className="hidden shrink-0 rounded px-1 text-[#858585] hover:bg-[#f14c4c]/20 hover:text-[#f14c4c] group-hover:block"
                 onClick={() => void removeRule(r.id)}
               >
-                ×
+                <IcClose className="h-3 w-3" />
               </button>
             </div>
           ))}
@@ -712,7 +737,7 @@ function DownloadSettings() {
         </div>
       )}
       <div className="mt-2 text-[11px] text-[#5a5a5a]">
-        下载完成后可在传输管理器中对每个文件点击「📂 定位」打开所在文件夹并选中文件。
+        下载完成后可在传输管理器中对每个文件点击「定位」打开所在文件夹并选中文件。
       </div>
     </div>
   );
@@ -825,7 +850,7 @@ function CredentialsSettings() {
       <div className="flex flex-col gap-1">
         {list.map((c) => (
           <div key={c.id} className="group flex items-center gap-1.5 rounded-sm px-2 py-[3px] text-[12px] hover:bg-[#2a2d2e]">
-            <span className="text-[#cca700]">🔑</span>
+            <IcKey className="h-3.5 w-3.5 text-[#cca700]" />
             <span className="truncate text-[#cccccc]">{c.name}</span>
             <span className="shrink-0 text-[#5a5a5a]">{c.username} · {c.auth_type === 'password' ? '密码' : '私钥'}</span>
             <span className="ml-auto hidden shrink-0 text-[10px] text-[#5a5a5a] group-hover:inline">更新于 {c.updated_at}</span>
@@ -843,14 +868,14 @@ function CredentialsSettings() {
               }}
               className="hidden shrink-0 rounded px-1 text-[#858585] hover:bg-[#3a3d41] hover:text-white group-hover:block"
             >
-              ✎
+              <IcEdit className="h-3.5 w-3.5" />
             </button>
             <button
               title="删除"
               onClick={() => void remove(c)}
               className="hidden shrink-0 rounded px-1 text-[#858585] hover:bg-[#f14c4c]/20 hover:text-[#f14c4c] group-hover:block"
             >
-              ×
+              <IcClose className="h-3.5 w-3.5" />
             </button>
           </div>
         ))}
@@ -970,14 +995,14 @@ export function SettingsTab() {
   const themeName = useStore((s) => s.terminalTheme);
   const setTerminalTheme = useStore((s) => s.setTerminalTheme);
 
-  const nav: Array<{ key: typeof section; label: string; icon: string }> = [
-    { key: 'terminal', label: '终端', icon: '⌨️' },
-    { key: 'monitor', label: '监控', icon: '📈' },
-    { key: 'mcp', label: 'MCP', icon: '🤖' },
-    { key: 'credentials', label: '凭据', icon: '🔑' },
-    ...(getDesktop() ? [{ key: 'download' as const, label: '下载', icon: '📥' }] : []),
-    { key: 'quick', label: '快捷命令', icon: '⚡' },
-    { key: 'password', label: '密码', icon: '🔒' },
+  const nav: Array<{ key: typeof section; label: string; icon: React.ReactNode }> = [
+    { key: 'terminal', label: '终端', icon: <IcKeyboard className="h-3.5 w-3.5" /> },
+    { key: 'monitor', label: '监控', icon: <IcChart className="h-3.5 w-3.5" /> },
+    { key: 'mcp', label: 'MCP', icon: <IcRobot className="h-3.5 w-3.5" /> },
+    { key: 'credentials', label: '凭据', icon: <IcKey className="h-3.5 w-3.5" /> },
+    ...(getDesktop() ? [{ key: 'download' as const, label: '下载', icon: <IcInbox className="h-3.5 w-3.5" /> }] : []),
+    { key: 'quick', label: '快捷命令', icon: <IcBolt className="h-3.5 w-3.5" /> },
+    { key: 'password', label: '密码', icon: <IcLock className="h-3.5 w-3.5" /> },
   ];
 
   return (
@@ -1102,9 +1127,7 @@ export function TransferTab() {
     return (
       <div className="rounded-sm border border-[#252526] bg-[#252526] px-3 py-2">
         <div className="flex items-center gap-2 text-[12px]">
-          <span className={t.direction === 'up' ? 'text-[#4fc1ff]' : 'text-[#4ec9b0]'}>
-            {t.direction === 'up' ? '⬆' : '⬇'}
-          </span>
+          {t.direction === 'up' ? <IcUpload className="h-3.5 w-3.5 shrink-0 text-[#4fc1ff]" /> : <IcDownload className="h-3.5 w-3.5 shrink-0 text-[#4ec9b0]" />}
           <span className="min-w-0 flex-1 truncate text-[#cccccc]">{t.name}</span>
           <span className="shrink-0 text-[10px] text-[#5a5a5a]">{t.hostName}</span>
           <span className="shrink-0 text-[10px] text-[#5a5a5a]" title={new Date(t.ts).toLocaleString()}>
@@ -1116,19 +1139,19 @@ export function TransferTab() {
               onClick={() => getDesktop()?.showItemInFolder(t.localPath ?? '')}
               className="shrink-0 rounded-sm border border-[#3c3c3c] px-1.5 py-0.5 text-[10px] text-[#4ec9b0] hover:bg-[#14352e]"
             >
-              📂 定位
+              <span className="flex items-center gap-1"><IcFolderOpen className="h-3 w-3" /> 定位</span>
             </button>
           )}
           {t.status === 'error' && (
             <>
-              <span className="shrink-0 text-[#f14c4c]">✗</span>
+              <IcClose className="h-3.5 w-3.5 shrink-0 text-[#f14c4c]" />
               {t.direction === 'down' && t.hostId && (
                 <button
                   title="重试下载（远端文件需仍存在）"
                   onClick={() => void retry(t)}
                   className="shrink-0 rounded-sm border border-[#3c3c3c] px-1.5 py-0.5 text-[10px] text-[#4fc1ff] hover:bg-[#14352e]"
                 >
-                  ↻ 重试
+                  <span className="flex items-center gap-1"><IcRefresh className="h-3 w-3" /> 重试</span>
                 </button>
               )}
             </>
@@ -1175,7 +1198,7 @@ export function TransferTab() {
           className="rounded-sm px-2 py-0.5 text-[11px] text-[#858585] hover:bg-[#3a3d41] hover:text-white"
           title="清空已完成记录"
         >
-          🗑 清空记录
+          <span className="flex items-center gap-1"><IcTrash className="h-3 w-3" /> 清空记录</span>
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
@@ -1211,7 +1234,7 @@ export function TransferTab() {
         )}
         {transfers.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-[#5a5a5a]">
-            <div className="text-3xl">📁</div>
+            <IcFolder className="h-9 w-9" />
             <div>暂无传输记录，上传/下载文件后这里会展示进度</div>
           </div>
         )}
@@ -1320,7 +1343,7 @@ export function AuditTab() {
           </button>
         </div>
         <button onClick={() => void load()} className="rounded px-1.5 text-[#858585] hover:bg-[#3a3d41] hover:text-white" title="刷新">
-          ↻
+          <IcRefresh className="h-3.5 w-3.5" />
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-3">

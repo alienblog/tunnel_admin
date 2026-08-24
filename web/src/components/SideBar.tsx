@@ -4,6 +4,27 @@ import { useStore, type View } from '../store';
 import { ws } from '../ws';
 import HostForm from './HostForm';
 import { downloadWithProgress, uploadFileXHR } from '../transfer';
+import {
+  IcArchive,
+  IcBolt,
+  IcCheck,
+  IcClose,
+  IcClone,
+  IcCopy,
+  IcCut,
+  IcDesktop,
+  IcEdit,
+  IcEye,
+  IcJump,
+  IcLink,
+  IcLock,
+  IcRefresh,
+  IcRobot,
+  IcTrash,
+  IcTri,
+  IcUpload,
+  IcWarn,
+} from './icons';
 
 /** VSCode 风格侧边栏：活动栏切换的视图内容全部在此，编辑区（终端）保持不变 */
 
@@ -48,7 +69,7 @@ function HostRow({ host, onActivate, onEdit, onContextMenu }: { host: Host; onAc
             onEdit();
           }}
         >
-          ✎
+          <IcEdit className="h-3.5 w-3.5" />
         </button>
       </span>
     </div>
@@ -90,8 +111,8 @@ function HostTree({ onEdit, onContextMenu }: { onEdit: (h: Host) => void; onCont
               onClick={() => toggleGroup(g.group)}
               title={isCollapsed ? `展开分组 ${g.group}` : `折叠分组 ${g.group}`}
             >
-              <span className={`w-3 shrink-0 text-[10px] text-[#858585] transition-transform ${isCollapsed ? '' : 'rotate-90'}`}>
-                ▶
+              <span className={`w-3 shrink-0 text-[#858585] transition-transform ${isCollapsed ? '' : 'rotate-90'}`}>
+                <IcTri className="h-2.5 w-2.5" />
               </span>
               <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0 text-[#d7ba7d]" fill="currentColor">
                 <path d="M1 3.5A1.5 1.5 0 012.5 2h3.086c.398 0 .78.158 1.061.44l.914.914H13.5A1.5 1.5 0 0115 4.854v7.146a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 011 12V3.5z" />
@@ -156,12 +177,14 @@ function SessionSideBar({ onHostContextMenu }: { onHostContextMenu: (e: React.Mo
     return [...map.entries()].map(([hostId, list]) => ({ hostId, hostName: list[0].hostName, tabs: list }));
   }, [tabs]);
 
-  const section = (label: string, icon: string, opened: boolean, onToggle: () => void): React.ReactNode => (
+  const section = (label: string, icon: React.ReactNode, opened: boolean, onToggle: () => void): React.ReactNode => (
     <button
       onClick={onToggle}
       className="flex w-full items-center gap-1.5 px-3 pt-3 pb-1 text-[11px] font-semibold tracking-wide text-[#858585] hover:text-[#cccccc]"
     >
-      <span className={`text-[10px] transition-transform ${opened ? 'rotate-90' : ''}`}>▶</span>
+      <span className={`transition-transform ${opened ? 'rotate-90' : ''}`}>
+        <IcTri className="h-2.5 w-2.5" />
+      </span>
       {icon} {label}
     </button>
   );
@@ -169,7 +192,7 @@ function SessionSideBar({ onHostContextMenu }: { onHostContextMenu: (e: React.Mo
   return (
     <div className="flex h-full flex-col">
       {/* 已打开终端（最上，默认展开） */}
-      {section('已打开终端', '🖥', openTabs, () => setOpenTabs(!openTabs))}
+      {section('已打开终端', <IcDesktop className="h-3 w-3" />, openTabs, () => setOpenTabs(!openTabs))}
       {openTabs && (
         <div className="max-h-48 overflow-y-auto pb-1">
           {tabGroups.map((g) => {
@@ -197,7 +220,7 @@ function SessionSideBar({ onHostContextMenu }: { onHostContextMenu: (e: React.Mo
                     }}
                     title={isCollapsed ? `展开 ${g.hostName} 的终端` : `折叠 ${g.hostName} 的终端`}
                   >
-                    ▶
+                    <IcTri className="h-2.5 w-2.5" />
                   </span>
                   <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${hasActive ? 'bg-[#4ec9b0]' : 'bg-[#5a5a5a]'}`} />
                   <span className="min-w-0 flex-1 truncate">{g.hostName}</span>
@@ -213,7 +236,7 @@ function SessionSideBar({ onHostContextMenu }: { onHostContextMenu: (e: React.Mo
                       onClick={() => setActiveTab(t.id)}
                     >
                       {t.kind === 'agent' ? (
-                        <span className="w-3 shrink-0 text-center text-[10px]">🤖</span>
+                        <span className="flex w-4 shrink-0 justify-center"><IcRobot className="h-3 w-3" /></span>
                       ) : (
                         <span
                           className={`h-1.5 w-1.5 shrink-0 rounded-full ${
@@ -228,9 +251,9 @@ function SessionSideBar({ onHostContextMenu }: { onHostContextMenu: (e: React.Mo
                         />
                       )}
                       <span className="truncate">{t.kind === 'agent' ? 'Agent 会话' : `终端 ${i + 1}`}</span>
-                      {t.notify === 'error' && <span className="text-[#f14c4c]">✗</span>}
-                      {t.notify === 'warning' && <span className="text-[#cca700]">⚠</span>}
-                      {t.notify === 'success' && <span className="text-[#4ec9b0]">✓</span>}
+                      {t.notify === 'error' && <IcClose className="h-3 w-3 text-[#f14c4c]" />}
+                      {t.notify === 'warning' && <IcWarn className="h-3 w-3 text-[#cca700]" />}
+                      {t.notify === 'success' && <IcCheck className="h-3 w-3 text-[#4ec9b0]" />}
                     </div>
                   ))}
               </div>
@@ -241,7 +264,7 @@ function SessionSideBar({ onHostContextMenu }: { onHostContextMenu: (e: React.Mo
       )}
 
       {/* Agent 会话 */}
-      {section('Agent 会话', '🤖', openAgents, () => setOpenAgents(!openAgents))}
+      {section('Agent 会话', <IcRobot className="h-3 w-3" />, openAgents, () => setOpenAgents(!openAgents))}
       {openAgents && (
         <div className="max-h-40 overflow-y-auto pb-1">
           {mcpSessions.map((s) => (
@@ -261,7 +284,7 @@ function SessionSideBar({ onHostContextMenu }: { onHostContextMenu: (e: React.Mo
       )}
 
       {/* 主机 */}
-      {section('主机', '🖧', openHosts, () => setOpenHosts(!openHosts))}
+      {section('主机', <IcDesktop className="h-3 w-3" />, openHosts, () => setOpenHosts(!openHosts))}
       {openHosts && (
         <div className="min-h-0 flex-1 overflow-y-auto pb-2">
           <HostTree onEdit={openHostModal} onContextMenu={onHostContextMenu} />
@@ -276,7 +299,10 @@ function SessionSideBar({ onHostContextMenu }: { onHostContextMenu: (e: React.Mo
           title={hosts.length === 0 ? '暂无主机' : `为列表中第一台主机「${hosts[0].name}」打开一个新终端`}
           className="rounded-sm border border-[#3c3c3c] px-2 py-0.5 text-[11px] text-[#cccccc] hover:bg-[#3a3d41] disabled:opacity-40"
         >
-          {hosts.length === 0 ? '⚡ 快速连接' : `⚡ 快速连接（${hosts[0].name}）`}
+          <span className="flex items-center gap-1">
+            <IcBolt className="h-3 w-3" />
+            {hosts.length === 0 ? '快速连接' : `快速连接（${hosts[0].name}）`}
+          </span>
         </button>
       </div>
     </div>
@@ -360,8 +386,8 @@ function HostsSideBar({ onContextMenu }: { onContextMenu: (e: React.MouseEvent, 
                 onClick={() => toggleGroup(g.group)}
                 title={isCollapsed ? `展开分组 ${g.group}` : `折叠分组 ${g.group}`}
               >
-                <span className={`w-3 shrink-0 text-[10px] text-[#858585] transition-transform ${isCollapsed ? '' : 'rotate-90'}`}>
-                  ▶
+                <span className={`w-3 shrink-0 text-[#858585] transition-transform ${isCollapsed ? '' : 'rotate-90'}`}>
+                  <IcTri className="h-2.5 w-2.5" />
                 </span>
                 <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0 text-[#d7ba7d]" fill="currentColor">
                   <path d="M1 3.5A1.5 1.5 0 012.5 2h3.086c.398 0 .78.158 1.061.44l.914.914H13.5A1.5 1.5 0 0115 4.854v7.146a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 011 12V3.5z" />
@@ -391,10 +417,10 @@ function HostsSideBar({ onContextMenu }: { onContextMenu: (e: React.MouseEvent, 
                       )}
                       <span className="ml-auto hidden shrink-0 gap-1 group-hover:flex">
                         <button title="编辑" className="rounded px-1 text-[#858585] hover:bg-[#3a3d41] hover:text-white" onClick={() => openHostModal(h)}>
-                          ✎
+                          <IcEdit className="h-3.5 w-3.5" />
                         </button>
                         <button title="删除" className="rounded px-1 text-[#858585] hover:bg-[#f14c4c]/20 hover:text-[#f14c4c]" onClick={() => void remove(h)}>
-                          🗑
+                          <IcTrash className="h-3.5 w-3.5" />
                         </button>
                       </span>
                     </div>
@@ -417,7 +443,7 @@ function HostsSideBar({ onContextMenu }: { onContextMenu: (e: React.MouseEvent, 
                 onClick={closeHost}
                 className="rounded-sm px-1.5 text-[#969696] hover:bg-[#3a3d41] hover:text-white"
               >
-                ✕
+                <IcClose className="h-3.5 w-3.5" />
               </button>
             </div>
             <HostForm
@@ -1088,11 +1114,11 @@ function SftpSideBar() {
             {...({ webkitdirectory: '' } as Record<string, string>)}
             onChange={(e) => void uploadTo(opTarget(), e.target.files)}
           />
-          <button onClick={() => fileInput.current?.click()} className="rounded-sm border border-[#3c3c3c] px-2 py-0.5 text-[11px] text-[#cccccc] hover:bg-[#3a3d41]" title={`上传文件到 ${opTarget()}`}>
-            ⬆ 上传
+          <button onClick={() => fileInput.current?.click()} className="flex items-center gap-1 rounded-sm border border-[#3c3c3c] px-2 py-0.5 text-[11px] text-[#cccccc] hover:bg-[#3a3d41]" title={`上传文件到 ${opTarget()}`}>
+            <IcUpload className="h-3 w-3" /> 上传
           </button>
-          <button onClick={() => dirInput.current?.click()} className="rounded-sm border border-[#3c3c3c] px-2 py-0.5 text-[11px] text-[#cccccc] hover:bg-[#3a3d41]" title={`上传目录到 ${opTarget()}`}>
-            ⬆ 目录
+          <button onClick={() => dirInput.current?.click()} className="flex items-center gap-1 rounded-sm border border-[#3c3c3c] px-2 py-0.5 text-[11px] text-[#cccccc] hover:bg-[#3a3d41]" title={`上传目录到 ${opTarget()}`}>
+            <IcUpload className="h-3 w-3" /> 目录
           </button>
           <button onClick={() => void mkdir()} className="rounded-sm border border-[#3c3c3c] px-2 py-0.5 text-[11px] text-[#cccccc] hover:bg-[#3a3d41]" title={`在 ${opTarget()} 新建目录`}>
             ＋ 目录
@@ -1106,11 +1132,11 @@ function SftpSideBar() {
               className="rounded-sm border border-[#007acc] px-2 py-0.5 text-[11px] text-[#4fc1ff] hover:bg-[#094771]"
               title={`${sftpClipboard.action === 'copy' ? '复制' : '剪切'}「${sftpClipboard.name}」→ 粘贴到 ${opTarget()}`}
             >
-              📋 粘贴
+              <span className="flex items-center gap-1"><IcCopy className="h-3 w-3" /> 粘贴</span>
             </button>
           )}
           <button onClick={() => hostId && void fetchDir(hostId, sftp.path)} className="rounded-sm border border-[#3c3c3c] px-2 py-0.5 text-[11px] text-[#cccccc] hover:bg-[#3a3d41]">
-            ↻
+            <IcRefresh className="h-3 w-3" />
           </button>
         </div>
       </div>
@@ -1152,7 +1178,7 @@ function SftpSideBar() {
       )}
       {sftpClipboard && !uploading && (
         <div className="border-t border-[#252526] bg-[#1e1e1e] px-3 py-1 text-[11px] text-[#5a5a5a]">
-          {sftpClipboard.action === 'copy' ? '已复制' : '已剪切'}「{sftpClipboard.name}」——右键目标目录粘贴，或点工具栏「📋 粘贴」
+          {sftpClipboard.action === 'copy' ? '已复制' : '已剪切'}「{sftpClipboard.name}」——右键目标目录粘贴，或点工具栏「粘贴」
         </div>
       )}
 
@@ -1178,7 +1204,7 @@ function SftpSideBar() {
                 {expanded[cacheKey(hostId, joinPath(ctx.parentPath, ctx.item.name))] ? '▾ 折叠' : '▸ 展开'}
               </button>
               <button className={menuItemCls} onClick={() => jumpTo(joinPath(ctx.parentPath, ctx.item.name))}>
-                ⤵ 跳转到此目录
+                <IcJump className="h-3.5 w-3.5" /> 跳转到此目录
               </button>
               <button
                 className={menuItemCls}
@@ -1198,7 +1224,7 @@ function SftpSideBar() {
                   setCtx(null);
                 }}
               >
-                ⬆ 上传到此目录
+                <IcUpload className="h-3.5 w-3.5" /> 上传到此目录
               </button>
               <button
                 className={menuItemCls}
@@ -1208,14 +1234,14 @@ function SftpSideBar() {
                   setCtx(null);
                 }}
               >
-                ⬆ 上传目录到此目录
+                <IcUpload className="h-3.5 w-3.5" /> 上传目录到此目录
               </button>
               {sftpClipboard && (
                 <button
                   className={menuItemCls}
                   onClick={() => void pasteInto(joinPath(ctx.parentPath, ctx.item.name))}
                 >
-                  📋 粘贴到此处
+                  <IcCopy className="h-3.5 w-3.5" /> 粘贴到此处
                 </button>
               )}
               <div className="my-1 border-t border-[#3c3c3c]" />
@@ -1224,7 +1250,7 @@ function SftpSideBar() {
           {ctx.item.type !== 'dir' && (
             <>
               <button className={menuItemCls} onClick={() => { void openPreview(ctx.item, ctx.parentPath); setCtx(null); }}>
-                👁 预览
+                <IcEye className="h-3.5 w-3.5" /> 预览
               </button>
               <button className={menuItemCls} onClick={() => downloadFile(ctx.item, ctx.parentPath)}>
                 ↓ 下载
@@ -1234,7 +1260,7 @@ function SftpSideBar() {
           )}
           {ctx.item.type === 'dir' && (
             <button className={menuItemCls} onClick={() => downloadDir(ctx.item, ctx.parentPath)}>
-              🗜 打包下载 (tar)
+              <IcArchive className="h-3.5 w-3.5" /> 打包下载 (tar)
             </button>
           )}
           <button
@@ -1246,13 +1272,13 @@ function SftpSideBar() {
               setCtx(null);
             }}
           >
-            🔗 复制路径
+            <IcLink className="h-3.5 w-3.5" /> 复制路径
           </button>
           <button className={menuItemCls} onClick={() => copyItem(ctx.item, ctx.parentPath)}>
-            📋 复制
+            <IcCopy className="h-3.5 w-3.5" /> 复制
           </button>
           <button className={menuItemCls} onClick={() => cutItem(ctx.item, ctx.parentPath)}>
-            ✂ 剪切
+            <IcCut className="h-3.5 w-3.5" /> 剪切
           </button>
           <button
             className={menuItemCls}
@@ -1261,21 +1287,21 @@ function SftpSideBar() {
               setCtx(null);
             }}
           >
-            🔒 权限…
+            <IcLock className="h-3.5 w-3.5" /> 权限…
           </button>
           <div className="my-1 border-t border-[#3c3c3c]" />
           <button className={menuItemCls} onClick={() => { void rename(ctx.item, ctx.parentPath); setCtx(null); }}>
-            ✎ 重命名
+            <IcEdit className="h-3.5 w-3.5" /> 重命名
           </button>
           <button className={`${menuItemCls} text-[#f14c4c]`} onClick={() => void remove(ctx.item, ctx.parentPath)}>
-            🗑 删除
+            <IcTrash className="h-3.5 w-3.5" /> 删除
           </button>
           <button className={menuItemCls} onClick={() => refreshItem(ctx.item, ctx.parentPath)}>
-            ↻ 刷新{ctx.item.type === 'dir' ? '此文件夹' : '此文件'}
+            <IcRefresh className="h-3.5 w-3.5" /> 刷新{ctx.item.type === 'dir' ? '此文件夹' : '此文件'}
           </button>
           <div className="my-1 border-t border-[#3c3c3c]" />
           <button className={menuItemCls} onClick={() => { if (hostId) void fetchDir(hostId, sftp.path); setCtx(null); }}>
-            ↻ 刷新当前目录
+            <IcRefresh className="h-3.5 w-3.5" /> 刷新当前目录
           </button>
         </div>
       )}
@@ -1300,10 +1326,10 @@ function SftpSideBar() {
                 className="rounded px-1.5 text-[#858585] hover:bg-[#3a3d41] hover:text-white"
                 title="重新加载"
               >
-                ↻
+                <IcRefresh className="h-3 w-3" />
               </button>
               <button onClick={() => setPreview(null)} className="rounded px-1.5 text-[#858585] hover:bg-[#f14c4c]/20 hover:text-[#f14c4c]" title="关闭">
-                ×
+                <IcClose className="h-3 w-3" />
               </button>
             </span>
           </div>
@@ -1461,7 +1487,7 @@ function ForwardSideBar() {
               <span className="text-[#5a5a5a]">→</span>
               <span className="truncate font-mono text-[#9cdcfe]">{f.remoteHost}:{f.remotePort}</span>
               <button title="关闭" className="ml-auto hidden rounded px-1 text-[#858585] hover:bg-[#f14c4c]/20 hover:text-[#f14c4c] group-hover:block" onClick={() => void remove(f.id)}>
-                ×
+                <IcClose className="h-3 w-3" />
               </button>
             </div>
             <div className="text-[10px] text-[#5a5a5a]">{f.hostName}</div>
@@ -1614,19 +1640,19 @@ export default function SideBar({ view }: { view: View }) {  const sidebarWidth 
             }}
             className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12px] text-[#cccccc] hover:bg-[#094771]"
           >
-            ✎ 编辑
+            <IcEdit className="h-3.5 w-3.5" /> 编辑
           </button>
           <button
             onClick={() => void cloneHost(ctxMenu.host)}
             className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12px] text-[#cccccc] hover:bg-[#094771]"
           >
-            ⧉ 克隆主机
+            <IcClone className="h-3.5 w-3.5" /> 克隆主机
           </button>
           <button
             onClick={() => void removeHost(ctxMenu.host)}
             className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12px] text-[#f14c4c] hover:bg-[#3b1d1d]"
           >
-            🗑 删除
+            <IcTrash className="h-3.5 w-3.5" /> 删除
           </button>
         </div>
       )}

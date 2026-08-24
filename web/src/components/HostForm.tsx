@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, type Credential, type Host } from '../api';
 import { useStore } from '../store';
+import { IcCheck, IcClose, IcPlug } from './icons';
 
 interface FormState {
   name: string;
@@ -260,8 +261,10 @@ export default function HostForm({ initial, onDone, onDirtyChange }: { initial: 
             testResult.ok ? 'border-[#4ec9b0]/40 bg-[#14352e] text-[#4ec9b0]' : 'border-[#f14c4c]/40 bg-[#3b1d1d] text-[#f14c4c]'
           }`}
         >
-          {testResult.ok ? '✓ ' : '✗ '}
-          {testResult.message}
+          <span className="flex items-center gap-1.5">
+            {testResult.ok ? <IcCheck className="h-3.5 w-3.5 shrink-0" /> : <IcClose className="h-3.5 w-3.5 shrink-0" />}
+            {testResult.message}
+          </span>
         </div>
       )}
       <div className="col-span-2 flex items-center justify-end gap-2 pt-1">
@@ -272,7 +275,7 @@ export default function HostForm({ initial, onDone, onDirtyChange }: { initial: 
           title="使用当前配置测试 SSH 连接（不保存）"
           className="rounded-sm border border-[#3c3c3c] px-4 py-1.5 text-sm text-[#4ec9b0] hover:bg-[#14352e] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {testing ? '测试中…' : '🔌 测试连接'}
+          {testing ? '测试中…' : <span className="flex items-center gap-1.5"><IcPlug className="h-3.5 w-3.5" /> 测试连接</span>}
         </button>
         <button type="button" onClick={onDone} className="rounded-sm border border-[#3c3c3c] px-4 py-1.5 text-sm text-[#cccccc] hover:bg-[#3a3d41]">
           取消
