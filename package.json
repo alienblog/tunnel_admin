@@ -1,7 +1,7 @@
 {
   "name": "tunneladmin",
   "private": true,
-  "version": "0.2.16",
+  "version": "0.2.17",
   "description": "Web SSH 连接管理器 + MCP server",
   "workspaces": [
     "server",
