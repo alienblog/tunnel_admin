@@ -43,11 +43,15 @@ function groupHosts(hosts: Host[]): Array<{ group: string; hosts: Host[] }> {
 
 const sectionCls = 'px-3 pt-3 pb-1 text-[11px] font-semibold tracking-wide text-[#858585]';
 
-function HostRow({ host, onActivate, onEdit, onContextMenu }: { host: Host; onActivate: () => void; onEdit: () => void; onContextMenu: (e: React.MouseEvent, h: Host) => void }) {
+function HostRow({ host, onActivate, onEdit, onClone, onDelete, onContextMenu }: { host: Host; onActivate: () => void; onEdit: () => void; onClone: () => void; onDelete: () => void; onContextMenu: (e: React.MouseEvent, h: Host) => void }) {
   return (
     <div
       className="group flex cursor-pointer items-center gap-1.5 rounded-sm px-2 py-[3px] text-[13px] text-[#cccccc] hover:bg-[#2a2d2e]"
-      onDoubleClick={onActivate}
+      onDoubleClick={(e) => {
+        // 操作按钮上双击不触发打开终端
+        if ((e.target as HTMLElement).closest('button')) return;
+        onActivate();
+      }}
       onContextMenu={(e) => onContextMenu(e, host)}
       title={`${host.username}@${host.host}:${host.port}（双击打开终端）`}
     >
@@ -60,6 +64,7 @@ function HostRow({ host, onActivate, onEdit, onContextMenu }: { host: Host; onAc
           ●
         </span>
       )}
+      {/* 悬停操作：与主机视图统一为 编辑/克隆/删除 */}
       <span className="ml-auto hidden shrink-0 gap-0.5 group-hover:flex">
         <button
           title="编辑"
@@ -71,13 +76,33 @@ function HostRow({ host, onActivate, onEdit, onContextMenu }: { host: Host; onAc
         >
           <IcEdit className="h-3.5 w-3.5" />
         </button>
+        <button
+          title="克隆"
+          className="rounded px-1 text-[#858585] hover:bg-[#3a3d41] hover:text-white"
+          onClick={(e) => {
+            e.stopPropagation();
+            onClone();
+          }}
+        >
+          <IcClone className="h-3.5 w-3.5" />
+        </button>
+        <button
+          title="删除"
+          className="rounded px-1 text-[#858585] hover:bg-[#f14c4c]/20 hover:text-[#f14c4c]"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete();
+          }}
+        >
+          <IcTrash className="h-3.5 w-3.5" />
+        </button>
       </span>
     </div>
   );
 }
 
 /** 主机树（终端视图）：点击开终端，分组树状可折叠 */
-function HostTree({ onEdit, onContextMenu }: { onEdit: (h: Host) => void; onContextMenu: (e: React.MouseEvent, h: Host) => void }) {
+function HostTree({ onEdit, onClone, onDelete, onContextMenu }: { onEdit: (h: Host) => void; onClone: (h: Host) => void; onDelete: (h: Host) => void; onContextMenu: (e: React.MouseEvent, h: Host) => void }) {
   const hosts = useStore((s) => s.hosts);
   const addTab = useStore((s) => s.addTab);
   const grouped = useMemo(() => groupHosts(hosts), [hosts]);
@@ -123,7 +148,7 @@ function HostTree({ onEdit, onContextMenu }: { onEdit: (h: Host) => void; onCont
             {!isCollapsed && (
               <div className="flex flex-col gap-px pb-1 pl-4">
                 {g.hosts.map((h) => (
-                  <HostRow key={h.id} host={h} onActivate={() => addTab(h)} onEdit={() => onEdit(h)} onContextMenu={onContextMenu} />
+                  <HostRow key={h.id} host={h} onActivate={() => addTab(h)} onEdit={() => onEdit(h)} onClone={() => onClone(h)} onDelete={() => onDelete(h)} onContextMenu={onContextMenu} />
                 ))}
               </div>
             )}
@@ -135,7 +160,7 @@ function HostTree({ onEdit, onContextMenu }: { onEdit: (h: Host) => void; onCont
   );
 }
 
-function SessionSideBar({ onHostContextMenu }: { onHostContextMenu: (e: React.MouseEvent, h: Host) => void }) {
+function SessionSideBar({ onHostContextMenu, onCloneHost, onDeleteHost }: { onHostContextMenu: (e: React.MouseEvent, h: Host) => void; onCloneHost: (h: Host) => void; onDeleteHost: (h: Host) => void }) {
   const tabs = useStore((s) => s.tabs);
   const mcpSessions = useStore((s) => s.mcpSessions);
   const hosts = useStore((s) => s.hosts);
@@ -287,7 +312,7 @@ function SessionSideBar({ onHostContextMenu }: { onHostContextMenu: (e: React.Mo
       {section('主机', <IcDesktop className="h-3 w-3" />, openHosts, () => setOpenHosts(!openHosts))}
       {openHosts && (
         <div className="min-h-0 flex-1 overflow-y-auto pb-2">
-          <HostTree onEdit={openHostModal} onContextMenu={onHostContextMenu} />
+          <HostTree onEdit={openHostModal} onClone={onCloneHost} onDelete={onDeleteHost} onContextMenu={onHostContextMenu} />
         </div>
       )}
 
@@ -309,7 +334,7 @@ function SessionSideBar({ onHostContextMenu }: { onHostContextMenu: (e: React.Mo
   );
 }
 
-function HostsSideBar({ onContextMenu }: { onContextMenu: (e: React.MouseEvent, h: Host) => void }) {
+function HostsSideBar({ onContextMenu, onCloneHost }: { onContextMenu: (e: React.MouseEvent, h: Host) => void; onCloneHost: (h: Host) => void }) {
   const hosts = useStore((s) => s.hosts);
   const loadHosts = useStore((s) => s.loadHosts);
   const addTab = useStore((s) => s.addTab);
@@ -418,6 +443,9 @@ function HostsSideBar({ onContextMenu }: { onContextMenu: (e: React.MouseEvent, 
                       <span className="ml-auto hidden shrink-0 gap-1 group-hover:flex">
                         <button title="编辑" className="rounded px-1 text-[#858585] hover:bg-[#3a3d41] hover:text-white" onClick={() => openHostModal(h)}>
                           <IcEdit className="h-3.5 w-3.5" />
+                        </button>
+                        <button title="克隆" className="rounded px-1 text-[#858585] hover:bg-[#3a3d41] hover:text-white" onClick={() => onCloneHost(h)}>
+                          <IcClone className="h-3.5 w-3.5" />
                         </button>
                         <button title="删除" className="rounded px-1 text-[#858585] hover:bg-[#f14c4c]/20 hover:text-[#f14c4c]" onClick={() => void remove(h)}>
                           <IcTrash className="h-3.5 w-3.5" />
@@ -1612,8 +1640,8 @@ export default function SideBar({ view }: { view: View }) {  const sidebarWidth 
       className="relative flex shrink-0 flex-col overflow-hidden border-r border-[#1e1e1e] bg-[#252526]"
       style={{ width: sidebarWidth }}
     >
-      {view === 'terminals' && <SessionSideBar onHostContextMenu={openCtx} />}
-      {view === 'hosts' && <HostsSideBar onContextMenu={openCtx} />}
+      {view === 'terminals' && <SessionSideBar onHostContextMenu={openCtx} onCloneHost={(h) => void cloneHost(h)} onDeleteHost={(h) => void removeHost(h)} />}
+      {view === 'hosts' && <HostsSideBar onContextMenu={openCtx} onCloneHost={(h) => void cloneHost(h)} />}
       {view === 'sftp' && <SftpSideBar />}
       {view === 'forward' && <ForwardSideBar />}
       {view.startsWith('plugin:') && <PluginsSideBar current={view} />}

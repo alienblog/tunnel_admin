@@ -51,12 +51,13 @@
 - [x] **UX-36** TransferTab 无进行中任务时停 tick（tabs.tsx:1057 每秒空转；tick effect 依赖 hasRunning，无进行中任务时不注册 1s 定时器）
 - [x] **UX-37** 空工作区提示加“展开侧边栏”按钮（OuterLayout.tsx:294 侧边栏收起时无路可走；sidebarCollapsed 时空工作区显示「展开侧边栏」按钮，点击展开侧边栏并切到主机视图；代码随 UX-36 提交 8862892 落地）
 - [x] **UX-38** 登录成功不再整页 reload（抽出共享 initAfterAuth(authInit.ts)：restoreWorkspace→setAuthed→ws/主机/插件/会话/审批/MCP 地址；App 挂载与 Login 提交共用；Login 成功后取 /api/me 版本并页内初始化，不再 location.reload()）
-- [ ] **UX-39** 主机行操作入口统一（终端视图悬停仅编辑、主机视图有编辑+删除；统一为 编辑/克隆/删除 悬停按钮）
+- [x] **UX-39** 主机行操作入口统一（终端视图 HostRow 悬停补齐 克隆/删除，主机视图行补 克隆，两视图统一为 编辑/克隆/删除；克隆/删除复用右键菜单同一 cloneHost/removeHost；HostRow 双击加按钮守卫）
 
 ## 完成记录
 
 （每完成一项追加：UX-xx — 提交号 — 验证方式）
 
+- UX-39 — 见提交历史（UX-39） — 行为验证：两视图悬停均出现 编辑/克隆/删除 三按钮（title 核对）；点克隆「local」→ 生成「local 副本」行数+1；点副本删除 → confirm 后行数回落，环境复原
 - UX-38 — 见提交历史（UX-38） — 行为验证（TUNNELADMIN_AUTH=password 独立 8091 实例）：未登录显示表单；错误密码显示错误且停留表单；正确密码后主 UI 页内初始化（window 标记保持=未 reload，仅 1 次导航），状态栏版本/MCP 地址均来自初始化链路
 - UX-37 — 代码随 8862892（UX-36）落地 — 视觉+行为验证：侧边栏展开时空工作区无按钮（0 个）、收起后出现「展开侧边栏」按钮（1 个）、点击后侧边栏恢复并切到主机视图
 - UX-36 — 见提交历史（UX-36） — 运行时验证（playwright 包裹 setInterval/clearInterval 统计存活 1000ms 定时器）：传输 tab 打开且无进行中=基线不变；下载 500MB 期间 tick 定时器 +1 存活 39/120 采样；完成后回落基线
