@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api';
 import { useStore } from '../store';
+import { initAfterAuth } from '../authInit';
 
 export default function Login() {
   const unauthNote = useStore((s) => s.unauthNote);
@@ -14,7 +15,9 @@ export default function Login() {
     setError('');
     try {
       await api('/api/login', { method: 'POST', body: JSON.stringify({ password }) });
-      location.reload();
+      // 登录成功：页内直接初始化（restoreWorkspace→setAuthed→ws/数据），不再整页 reload
+      const me = await api<{ authenticated: boolean; version?: string }>('/api/me');
+      initAfterAuth(me.version);
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);

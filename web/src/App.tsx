@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, type ApprovalInfo } from './api';
+import { api } from './api';
 import { getDesktop } from './desktop';
-import { ws, type SessionInfo } from './ws';
+import { ws } from './ws';
+import { initAfterAuth } from './authInit';
 import { confirmCloseOuterTab, useStore, type HostMetrics, type OuterTab, type PluginInfo, type Toast, type View } from './store';
 import SideBar from './components/SideBar';
 import Login from './pages/Login';
@@ -526,33 +527,7 @@ export default function App() {
   useEffect(() => {
     api<{ authenticated: boolean; version?: string }>('/api/me')
       .then((r) => {
-        if (r.authenticated) {
-          // 先恢复工作区（必须在 setAuthed 之前：setAuthed 会触发持久化订阅，避免空状态覆盖已保存数据）
-          useStore.getState().restoreWorkspace();
-          useStore.getState().setAuthed(true);
-          useStore.getState().setAppVersion(r.version ?? '');
-          ws.connect();
-          void useStore.getState().loadHosts();
-          void useStore.getState().loadPlugins();
-          // MCP 地址（状态栏显示；独立端口时来自 /api/mcp/info）
-          void api<{ url: string }>('/api/mcp/info')
-            .then((i) => useStore.getState().setMcpUrl(i.url))
-            .catch(() => {});
-          // 初始同步：活跃会话列表（刷新页面后恢复 agent 会话 tab）
-          void api<SessionInfo[]>('/api/sessions').then((list) => {
-            const st = useStore.getState();
-            const known = new Set(st.tabs.filter((t) => t.kind === 'agent').map((t) => t.sessionId));
-            const fresh = list.filter((s) => s.source === 'mcp' && !known.has(s.sessionId));
-            if (fresh.length > 0) {
-              const hasActive = st.activeTabId !== null;
-              fresh.forEach((s, i) => st.addAgentTab(s, { activate: !hasActive && i === fresh.length - 1 }));
-            }
-            st.updateSessions(list);
-          });
-          void api<ApprovalInfo[]>('/api/approvals/pending').then((list) => {
-            for (const a of list) useStore.getState().upsertApproval(a);
-          });
-        }
+        if (r.authenticated) initAfterAuth(r.version);
       })
       .catch(() => useStore.getState().setAuthed(false))
       .finally(() => setChecking(false));
